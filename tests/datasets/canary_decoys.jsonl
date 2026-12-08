@@ -1,0 +1,107 @@
+{"kind":"meta","dataset":"canary_decoys","seed":2026,"generator":"tools/gen_canary_pcaps.py","flows":59,"frames":535}
+{"kind":"canary","type":"vin","secret":"2CZL59Y5YMYTPV","proto":"HTTP","flow":"10.0.0.2:40000>10.0.0.1:8080","seq":1841450967,"case":"decoys http json","id":"canary_decoys/00000"}
+{"kind":"canary","type":"vin_maker","secret":"\"vin\":\"PGV","proto":"HTTP","flow":"10.0.0.2:40000>10.0.0.1:8080","seq":1841450957,"case":"decoys http json","keep":[[0,7]],"policy_min":"strict","id":"canary_decoys/00001"}
+{"kind":"canary","type":"gps","secret":"48.519988","proto":"HTTP","flow":"10.0.0.2:40000>10.0.0.1:8080","seq":1841451115,"case":"decoys http json","keep":[[0,6]],"id":"canary_decoys/00002"}
+{"kind":"canary","type":"gps_3dec","secret":"48.519","proto":"HTTP","flow":"10.0.0.2:40000>10.0.0.1:8080","seq":1841451115,"case":"decoys http json","keep":[[0,5]],"policy_min":"standard","id":"canary_decoys/00003"}
+{"kind":"canary","type":"gps_2dec","secret":"48.51","proto":"HTTP","flow":"10.0.0.2:40000>10.0.0.1:8080","seq":1841451115,"case":"decoys http json","policy_min":"strict","id":"canary_decoys/00004"}
+{"kind":"canary","type":"gps","secret":"7.552469","proto":"HTTP","flow":"10.0.0.2:40000>10.0.0.1:8080","seq":1841451131,"case":"decoys http json","keep":[[0,5]],"id":"canary_decoys/00005"}
+{"kind":"canary","type":"gps_3dec","secret":"7.552","proto":"HTTP","flow":"10.0.0.2:40000>10.0.0.1:8080","seq":1841451131,"case":"decoys http json","keep":[[0,4]],"policy_min":"standard","id":"canary_decoys/00006"}
+{"kind":"canary","type":"gps_2dec","secret":"7.55","proto":"HTTP","flow":"10.0.0.2:40000>10.0.0.1:8080","seq":1841451131,"case":"decoys http json","policy_min":"strict","id":"canary_decoys/00007"}
+{"kind":"canary","type":"password","secret":"JE74!rfvcQKi76","proto":"HTTP","flow":"10.0.0.2:40000>10.0.0.1:8080","seq":1841451402,"case":"decoys http form","id":"canary_decoys/00008"}
+{"kind":"canary","type":"mqtt_client_id","secret":"nwf-PGV2CZL59Y5YMYTPV-tcu","proto":"MQTT","flow":"10.0.0.2:40001>10.0.0.1:1883","seq":2619940055,"case":"decoys mqtt connect","keep":[[4,7]],"id":"canary_decoys/00009"}
+{"kind":"canary","type":"vin","secret":"2CZL59Y5YMYTPV","proto":"MQTT","flow":"10.0.0.2:40001>10.0.0.1:1883","seq":2619940062,"case":"decoys mqtt connect","id":"canary_decoys/00010"}
+{"kind":"canary","type":"mqtt_username","secret":"nw.lena.marchetti4","proto":"MQTT","flow":"10.0.0.2:40001>10.0.0.1:1883","seq":2619940082,"case":"decoys mqtt connect","id":"canary_decoys/00011"}
+{"kind":"canary","type":"mqtt_password","secret":"VpW7.M6hpPGffXeD","proto":"MQTT","flow":"10.0.0.2:40001>10.0.0.1:1883","seq":2619940102,"case":"decoys mqtt connect","id":"canary_decoys/00012"}
+{"kind":"canary","type":"vin","secret":"2CZL59Y5YMYTPV","proto":"MQTT","flow":"10.0.0.2:40001>10.0.0.1:1883","seq":2619940132,"case":"decoys mqtt publish","id":"canary_decoys/00013"}
+{"kind":"canary","type":"vin_maker","secret":"fleet/PGV","proto":"MQTT","flow":"10.0.0.2:40001>10.0.0.1:1883","seq":2619940123,"case":"decoys mqtt publish","keep":[[0,6]],"policy_min":"strict","id":"canary_decoys/00014"}
+{"kind":"canary","type":"vin","secret":"2CZL59Y5YMYTPV","proto":"MQTT","flow":"10.0.0.2:40001>10.0.0.1:1883","seq":2619940251,"case":"decoys mqtt publish","id":"canary_decoys/00015"}
+{"kind":"canary","type":"vin_maker","secret":"\"vin\":\"PGV","proto":"MQTT","flow":"10.0.0.2:40001>10.0.0.1:1883","seq":2619940241,"case":"decoys mqtt publish","keep":[[0,7]],"policy_min":"strict","id":"canary_decoys/00016"}
+{"kind":"canary","type":"gps","secret":"50.815675","proto":"MQTT","flow":"10.0.0.2:40001>10.0.0.1:1883","seq":2619940399,"case":"decoys mqtt publish","keep":[[0,6]],"id":"canary_decoys/00017"}
+{"kind":"canary","type":"gps_3dec","secret":"50.815","proto":"MQTT","flow":"10.0.0.2:40001>10.0.0.1:1883","seq":2619940399,"case":"decoys mqtt publish","keep":[[0,5]],"policy_min":"standard","id":"canary_decoys/00018"}
+{"kind":"canary","type":"gps_2dec","secret":"50.81","proto":"MQTT","flow":"10.0.0.2:40001>10.0.0.1:1883","seq":2619940399,"case":"decoys mqtt publish","policy_min":"strict","id":"canary_decoys/00019"}
+{"kind":"canary","type":"gps","secret":"14.118101","proto":"MQTT","flow":"10.0.0.2:40001>10.0.0.1:1883","seq":2619940415,"case":"decoys mqtt publish","keep":[[0,6]],"id":"canary_decoys/00020"}
+{"kind":"canary","type":"gps_3dec","secret":"14.118","proto":"MQTT","flow":"10.0.0.2:40001>10.0.0.1:1883","seq":2619940415,"case":"decoys mqtt publish","keep":[[0,5]],"policy_min":"standard","id":"canary_decoys/00021"}
+{"kind":"canary","type":"gps_2dec","secret":"14.11","proto":"MQTT","flow":"10.0.0.2:40001>10.0.0.1:1883","seq":2619940415,"case":"decoys mqtt publish","policy_min":"strict","id":"canary_decoys/00022"}
+{"kind":"canary","type":"vin","secret":"2CZL59Y5YMYTPV","proto":"UDP","case":"decoys udp json","id":"canary_decoys/00023"}
+{"kind":"canary","type":"vin_maker","secret":"\"vin\":\"PGV","proto":"UDP","case":"decoys udp json","policy_min":"strict","id":"canary_decoys/00024"}
+{"kind":"canary","type":"gps","secret":"47.814626","proto":"UDP","case":"decoys udp json","id":"canary_decoys/00025"}
+{"kind":"canary","type":"gps_3dec","secret":"47.814","proto":"UDP","case":"decoys udp json","policy_min":"standard","id":"canary_decoys/00026"}
+{"kind":"canary","type":"gps_2dec","secret":"47.81","proto":"UDP","case":"decoys udp json","policy_min":"strict","id":"canary_decoys/00027"}
+{"kind":"canary","type":"gps","secret":"13.349649","proto":"UDP","case":"decoys udp json","id":"canary_decoys/00028"}
+{"kind":"canary","type":"gps_3dec","secret":"13.349","proto":"UDP","case":"decoys udp json","policy_min":"standard","id":"canary_decoys/00029"}
+{"kind":"canary","type":"gps_2dec","secret":"13.34","proto":"UDP","case":"decoys udp json","policy_min":"strict","id":"canary_decoys/00030"}
+{"kind":"canary","type":"password","secret":"tAth!v4xvQrtvqyw","proto":"HTTP","flow":"10.0.0.2:40002>10.0.0.1:8080","seq":2448396782,"case":"decoys after split password","split":-8,"id":"canary_decoys/00031"}
+{"kind":"canary","type":"password","secret":"iDCv-MBEySvZ4Wcp","proto":"HTTP","flow":"10.0.0.2:40003>10.0.0.1:8080","seq":1904907952,"case":"decoys after split password","split":-7,"id":"canary_decoys/00032"}
+{"kind":"canary","type":"password","secret":"oXGM_NzQ9xEancMs","proto":"HTTP","flow":"10.0.0.2:40004>10.0.0.1:8080","seq":1948767213,"case":"decoys after split password","split":-6,"id":"canary_decoys/00033"}
+{"kind":"canary","type":"password","secret":"AMB6-DyVr9zeGQ36","proto":"HTTP","flow":"10.0.0.2:40005>10.0.0.1:8080","seq":1546656033,"case":"decoys after split password","split":-5,"id":"canary_decoys/00034"}
+{"kind":"canary","type":"password","secret":"hroh.KE9fuUWm4WV","proto":"HTTP","flow":"10.0.0.2:40006>10.0.0.1:8080","seq":1753742192,"case":"decoys after split password","split":-4,"id":"canary_decoys/00035"}
+{"kind":"canary","type":"password","secret":"ndAk!ZpmkdMFV3ii","proto":"HTTP","flow":"10.0.0.2:40007>10.0.0.1:8080","seq":2382721001,"case":"decoys after split password","split":-3,"id":"canary_decoys/00036"}
+{"kind":"canary","type":"password","secret":"EpJZ_cNrj3pfQc3j","proto":"HTTP","flow":"10.0.0.2:40008>10.0.0.1:8080","seq":254152347,"case":"decoys after split password","split":-2,"id":"canary_decoys/00037"}
+{"kind":"canary","type":"password","secret":"S37Q_n4DJJK8XUqw","proto":"HTTP","flow":"10.0.0.2:40009>10.0.0.1:8080","seq":1361487484,"case":"decoys after split password","split":-1,"id":"canary_decoys/00038"}
+{"kind":"canary","type":"password","secret":"iLoL-wqpE3aiWxsK","proto":"HTTP","flow":"10.0.0.2:40010>10.0.0.1:8080","seq":2086564198,"case":"decoys after split password","split":0,"id":"canary_decoys/00039"}
+{"kind":"canary","type":"password","secret":"MjqY!e9d5aZe5ptj","proto":"HTTP","flow":"10.0.0.2:40011>10.0.0.1:8080","seq":3661479186,"case":"decoys after split password","split":1,"id":"canary_decoys/00040"}
+{"kind":"canary","type":"password","secret":"NX9P-aiZ9C8qUcVL","proto":"HTTP","flow":"10.0.0.2:40012>10.0.0.1:8080","seq":330663147,"case":"decoys after split password","split":2,"id":"canary_decoys/00041"}
+{"kind":"canary","type":"password","secret":"obvK.RcsEHMazHMc","proto":"HTTP","flow":"10.0.0.2:40013>10.0.0.1:8080","seq":3940575122,"case":"decoys after split password","split":3,"id":"canary_decoys/00042"}
+{"kind":"canary","type":"password","secret":"xCxm.JLTsDM82Ssu","proto":"HTTP","flow":"10.0.0.2:40014>10.0.0.1:8080","seq":1994204180,"case":"decoys after split password","split":4,"id":"canary_decoys/00043"}
+{"kind":"canary","type":"password","secret":"SFdi-BAW3QSv2AA5","proto":"HTTP","flow":"10.0.0.2:40015>10.0.0.1:8080","seq":986314145,"case":"decoys after split password","split":5,"id":"canary_decoys/00044"}
+{"kind":"canary","type":"password","secret":"XxMW!VkK3ZFwVKxL","proto":"HTTP","flow":"10.0.0.2:40016>10.0.0.1:8080","seq":226288711,"case":"decoys after split password","split":6,"id":"canary_decoys/00045"}
+{"kind":"canary","type":"password","secret":"poNw.LsrMwRamZcG","proto":"HTTP","flow":"10.0.0.2:40017>10.0.0.1:8080","seq":1977744795,"case":"decoys after split password","split":7,"id":"canary_decoys/00046"}
+{"kind":"canary","type":"password","secret":"DFdu-AYDb59uqFRS","proto":"HTTP","flow":"10.0.0.2:40018>10.0.0.1:8080","seq":1517115165,"case":"decoys after split password","split":8,"id":"canary_decoys/00047"}
+{"kind":"canary","type":"password","secret":"AnJi!w7ZQTmiKXxa","proto":"HTTP","flow":"10.0.0.2:40019>10.0.0.1:8080","seq":3012201232,"case":"decoys after split password","split":9,"id":"canary_decoys/00048"}
+{"kind":"canary","type":"password","secret":"aQgJ.Yt5fzgd76mL","proto":"HTTP","flow":"10.0.0.2:40020>10.0.0.1:8080","seq":2954475208,"case":"decoys after split password","split":10,"id":"canary_decoys/00049"}
+{"kind":"canary","type":"password","secret":"U7WT!uLRpFdPMhzV","proto":"HTTP","flow":"10.0.0.2:40021>10.0.0.1:8080","seq":3979222334,"case":"decoys after split password","split":11,"id":"canary_decoys/00050"}
+{"kind":"canary","type":"password","secret":"5nKy!aKbGiqRCDhq","proto":"HTTP","flow":"10.0.0.2:40022>10.0.0.1:8080","seq":420858662,"case":"decoys after split password","split":12,"id":"canary_decoys/00051"}
+{"kind":"canary","type":"password","secret":"nwGo.ajZVJ7P53oe","proto":"HTTP","flow":"10.0.0.2:40023>10.0.0.1:8080","seq":2180553767,"case":"decoys after split password","split":13,"id":"canary_decoys/00052"}
+{"kind":"canary","type":"password","secret":"tkxy.QTZjBpyX4Ni","proto":"HTTP","flow":"10.0.0.2:40024>10.0.0.1:8080","seq":1437603670,"case":"decoys after split password","split":14,"id":"canary_decoys/00053"}
+{"kind":"canary","type":"password","secret":"BQSa.EnQ8Uv7hHbi","proto":"HTTP","flow":"10.0.0.2:40025>10.0.0.1:8080","seq":1734458040,"case":"decoys after split password","split":15,"id":"canary_decoys/00054"}
+{"kind":"canary","type":"password","secret":"zRL6.jZL9rK4sXQB","proto":"HTTP","flow":"10.0.0.2:40026>10.0.0.1:8080","seq":2995283673,"case":"decoys after split password","split":16,"id":"canary_decoys/00055"}
+{"kind":"canary","type":"token","secret":"wVy09ZRoz8LHT07OqJMgIq5k","proto":"HTTP","flow":"10.0.0.2:40027>10.0.0.1:8080","seq":1778695115,"case":"decoys after split json token","split":-7,"id":"canary_decoys/00056"}
+{"kind":"canary","type":"token","secret":"QKcQ6AczW8fsRw62X6x98gAO","proto":"HTTP","flow":"10.0.0.2:40028>10.0.0.1:8080","seq":4091760763,"case":"decoys after split json token","split":-6,"id":"canary_decoys/00057"}
+{"kind":"canary","type":"token","secret":"emy0aXXwxJ68AEmUrSzZj92T","proto":"HTTP","flow":"10.0.0.2:40029>10.0.0.1:8080","seq":3390871814,"case":"decoys after split json token","split":-5,"id":"canary_decoys/00058"}
+{"kind":"canary","type":"token","secret":"AMNInHgrNH8ZkBwedS6vbK6F","proto":"HTTP","flow":"10.0.0.2:40030>10.0.0.1:8080","seq":385452959,"case":"decoys after split json token","split":-4,"id":"canary_decoys/00059"}
+{"kind":"canary","type":"token","secret":"bst9Q4xKSyjYGl4RY9rrYeEu","proto":"HTTP","flow":"10.0.0.2:40031>10.0.0.1:8080","seq":3613624033,"case":"decoys after split json token","split":-3,"id":"canary_decoys/00060"}
+{"kind":"canary","type":"token","secret":"HiNSa6cfuaynvopGUhnHsOOi","proto":"HTTP","flow":"10.0.0.2:40032>10.0.0.1:8080","seq":2114126430,"case":"decoys after split json token","split":-2,"id":"canary_decoys/00061"}
+{"kind":"canary","type":"token","secret":"L3Spnc808soRCUYqbloaFYwG","proto":"HTTP","flow":"10.0.0.2:40033>10.0.0.1:8080","seq":3512553604,"case":"decoys after split json token","split":-1,"id":"canary_decoys/00062"}
+{"kind":"canary","type":"token","secret":"DBWSetf2kptlmFgkvtwpvsqQ","proto":"HTTP","flow":"10.0.0.2:40034>10.0.0.1:8080","seq":2088522577,"case":"decoys after split json token","split":0,"id":"canary_decoys/00063"}
+{"kind":"canary","type":"token","secret":"bF1iX6p4ZKXrEV1PGf2PJGTI","proto":"HTTP","flow":"10.0.0.2:40035>10.0.0.1:8080","seq":970776477,"case":"decoys after split json token","split":1,"id":"canary_decoys/00064"}
+{"kind":"canary","type":"token","secret":"KvXthz9xTFbfyF3j1WNqTKcB","proto":"HTTP","flow":"10.0.0.2:40036>10.0.0.1:8080","seq":3005651269,"case":"decoys after split json token","split":2,"id":"canary_decoys/00065"}
+{"kind":"canary","type":"token","secret":"2HhwIkR8uc70mkRmJh8KEbEJ","proto":"HTTP","flow":"10.0.0.2:40037>10.0.0.1:8080","seq":2065059849,"case":"decoys after split json token","split":3,"id":"canary_decoys/00066"}
+{"kind":"canary","type":"token","secret":"WCwAGdnwyBA83CGosUrgyo95","proto":"HTTP","flow":"10.0.0.2:40038>10.0.0.1:8080","seq":4293886924,"case":"decoys after split json token","split":4,"id":"canary_decoys/00067"}
+{"kind":"canary","type":"token","secret":"T4JCOacg0XukRxSr5D9qFHyO","proto":"HTTP","flow":"10.0.0.2:40039>10.0.0.1:8080","seq":1842523685,"case":"decoys after split json token","split":5,"id":"canary_decoys/00068"}
+{"kind":"canary","type":"token","secret":"KOBTtxOKRCBVf2WV01l9ULLc","proto":"HTTP","flow":"10.0.0.2:40040>10.0.0.1:8080","seq":3063197236,"case":"decoys after split json token","split":6,"id":"canary_decoys/00069"}
+{"kind":"canary","type":"token","secret":"6S78N67KJ5BLUDhNprDqF6mf","proto":"HTTP","flow":"10.0.0.2:40041>10.0.0.1:8080","seq":3132307129,"case":"decoys after split json token","split":7,"id":"canary_decoys/00070"}
+{"kind":"canary","type":"token","secret":"cF41wQZerdTTqrh3eBTCtw55","proto":"HTTP","flow":"10.0.0.2:40042>10.0.0.1:8080","seq":2945495398,"case":"decoys after split json token","split":8,"id":"canary_decoys/00071"}
+{"kind":"canary","type":"token","secret":"hVn06o4t8cVg5Ye8f8isYVgI","proto":"HTTP","flow":"10.0.0.2:40043>10.0.0.1:8080","seq":1187165588,"case":"decoys after split json token","split":9,"id":"canary_decoys/00072"}
+{"kind":"canary","type":"token","secret":"Tv4iloLRmnGDOR4akDz23JYk","proto":"HTTP","flow":"10.0.0.2:40044>10.0.0.1:8080","seq":2887919906,"case":"decoys after split json token","split":10,"id":"canary_decoys/00073"}
+{"kind":"canary","type":"token","secret":"WBHZLcRlkdk4hxZ7GtChT58S","proto":"HTTP","flow":"10.0.0.2:40045>10.0.0.1:8080","seq":19648132,"case":"decoys after split json token","split":11,"id":"canary_decoys/00074"}
+{"kind":"canary","type":"token","secret":"aO0OZi3ynki8HeySf6hAyXBQ","proto":"HTTP","flow":"10.0.0.2:40046>10.0.0.1:8080","seq":69665132,"case":"decoys after split json token","split":12,"id":"canary_decoys/00075"}
+{"kind":"canary","type":"token","secret":"pNksVY90ude6qjMTr5SvnOn1","proto":"HTTP","flow":"10.0.0.2:40047>10.0.0.1:8080","seq":2153176390,"case":"decoys after split json token","split":13,"id":"canary_decoys/00076"}
+{"kind":"canary","type":"token","secret":"bRLpvco1EOj0egAPyhcZPxDr","proto":"HTTP","flow":"10.0.0.2:40048>10.0.0.1:8080","seq":619289538,"case":"decoys after split json token","split":14,"id":"canary_decoys/00077"}
+{"kind":"canary","type":"token","secret":"3ZrNyg3KDqp1Duh4WRqvl0rd","proto":"HTTP","flow":"10.0.0.2:40049>10.0.0.1:8080","seq":3368701666,"case":"decoys after split json token","split":15,"id":"canary_decoys/00078"}
+{"kind":"canary","type":"token","secret":"eHtTsZ6ae3rg5vJgQl5ZYmek","proto":"HTTP","flow":"10.0.0.2:40050>10.0.0.1:8080","seq":1361525121,"case":"decoys after split json token","split":16,"id":"canary_decoys/00079"}
+{"kind":"canary","type":"token","secret":"Gl0gWv4rX5FCwQ6KexaLpU4f","proto":"HTTP","flow":"10.0.0.2:40051>10.0.0.1:8080","seq":611074400,"case":"decoys after split json token","split":17,"id":"canary_decoys/00080"}
+{"kind":"canary","type":"token","secret":"NFP4fcllUNCSq54kIgspMjgR","proto":"HTTP","flow":"10.0.0.2:40052>10.0.0.1:8080","seq":3082111741,"case":"decoys after split json token","split":18,"id":"canary_decoys/00081"}
+{"kind":"canary","type":"token","secret":"AGeSOVQM02idCSvKOBCg0IjZ","proto":"HTTP","flow":"10.0.0.2:40053>10.0.0.1:8080","seq":2431764008,"case":"decoys after split json token","split":19,"id":"canary_decoys/00082"}
+{"kind":"canary","type":"token","secret":"sxHD4axz3nmi6K9Z0iRAk6vk","proto":"HTTP","flow":"10.0.0.2:40054>10.0.0.1:8080","seq":4245736258,"case":"decoys after split json token","split":20,"id":"canary_decoys/00083"}
+{"kind":"canary","type":"token","secret":"D3Za36nLn15lxMAcBrcKK3NJ","proto":"HTTP","flow":"10.0.0.2:40055>10.0.0.1:8080","seq":3503381610,"case":"decoys after split json token","split":21,"id":"canary_decoys/00084"}
+{"kind":"canary","type":"token","secret":"MMUcBSVJAmgRUttIXx7XhIpz","proto":"HTTP","flow":"10.0.0.2:40056>10.0.0.1:8080","seq":3380126891,"case":"decoys after split json token","split":22,"id":"canary_decoys/00085"}
+{"kind":"canary","type":"token","secret":"nLLh9pFZEZ8PME5UfgYlbNtq","proto":"HTTP","flow":"10.0.0.2:40057>10.0.0.1:8080","seq":1450410286,"case":"decoys after split json token","split":23,"id":"canary_decoys/00086"}
+{"kind":"canary","type":"token","secret":"flzvMSvNPYfCiyUJMdNWLA17","proto":"HTTP","flow":"10.0.0.2:40058>10.0.0.1:8080","seq":3809452504,"case":"decoys after split json token","split":24,"id":"canary_decoys/00087"}
+{"kind":"decoy","type":"speed","value":"\"speed_kph\":87.4","count":35}
+{"kind":"decoy","type":"odometer","value":"\"odometer_km\":123456","count":35}
+{"kind":"decoy","type":"timestamp","value":"\"ts\":\"2026-12-08T10:15:30.250Z\"","count":3}
+{"kind":"decoy","type":"timestamp","value":"2026-12-08T10:16:02.875Z","count":1}
+{"kind":"decoy","type":"timestamp","value":"Date: Tue, 08 Dec 2026 10:15:30 GMT","count":1}
+{"kind":"decoy","type":"compass","value":"compass=north","count":26}
+{"kind":"decoy","type":"compass","value":"\"compass\":\"north\"","count":3}
+{"kind":"decoy","type":"word_boundary","value":"bypass_valve=open","count":26}
+{"kind":"decoy","type":"word_boundary","value":"passenger_count=3","count":26}
+{"kind":"decoy","type":"fault_code","value":"\"P0420\"","count":3}
+{"kind":"decoy","type":"fault_code","value":"dtc=P0420","count":1}
+{"kind":"decoy","type":"battery","value":"\"battery_temp_c\":[31.5,32.0,30.75]","count":3}
+{"kind":"decoy","type":"number","value":"\"rpm\":2150","count":3}
+{"kind":"decoy","type":"non_luhn","value":"frame_counter=4000001234567890","count":1}
+{"kind":"decoy","type":"uuid","value":"\"request_id\":\"fa064a98-4b0d-498b-b0c6-b1240e28261d\"","policy_max":"standard","count":1}
+{"kind":"decoy","type":"uuid","value":"\"request_id\":\"7ebd0abb-8083-4f40-87b4-5fea1ee89e10\"","policy_max":"standard","count":1}
+{"kind":"decoy","type":"uuid","value":"\"request_id\":\"081e6cd5-e6d1-4670-b58d-9fa9b27ee30e\"","policy_max":"standard","count":1}
+{"kind":"decoy","type":"uuid","value":"\"request_id\":\"45117f6c-2f85-40d1-a6b4-c9de2bef74b3\"","policy_max":"standard","count":32}

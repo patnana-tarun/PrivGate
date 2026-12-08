@@ -1,0 +1,29 @@
+Exact commands used for the numbers in docs/ML_MODEL.md (2026-12-08, x86 laptop,
+13th Gen Intel Core i7-13650HX, Linux, gcc 13.3, Python 3.12, scikit-learn 1.9.1).
+
+# 0. letter-pair table (once; output pasted into features.py and pg_ml.c)
+python3 tools/ml/make_bigram_table.py /usr/share/dict/words
+
+# 1. train + evaluate + export (seeded: same files every time)
+make ml-train            # = .venv/bin/python tools/ml/train_detector.py --final
+                         #   -> results/ml/{metrics.json,per_family.csv,thresholds.csv,
+                         #      false_positives.csv,false_negatives.csv,train_output.txt}
+                         #   -> tools/ml/model.json, common/pg_model_gen.c/.h
+# development runs (final held-out families excluded):
+.venv/bin/python tools/ml/train_detector.py
+
+# 2. C/Python parity + timing (AT-7); part of make host-test
+make host-test-ml        # python3 tools/ml/make_parity.py build/host/ml_parity.tsv 10000
+                         # build/host/test_ml_parity build/host/ml_parity.tsv
+./build/host/test_ml_parity build/host/ml_parity.tsv > results/ml/parity_x86.txt
+# same under ASan/UBSan:
+make HOST_BUILD=build/host-asan HOST_CFLAGS="-std=gnu11 -Wall -Wextra -O1 -g -pthread -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all" host-test-ml
+
+# 3. out-of-domain benchmark (PARTIAL: 40 of 330 CredData repos requested, 31 fetched)
+.venv/bin/python -I tools/ml/eval_public.py --repos 40 --jobs 10 --timeout 120
+                         # -> results/ml/public_creddata.json (aggregates only)
+
+Older runs kept for transparency:
+  v0_first_run/            feature set v0 (31 features), first held-out evaluation
+  v1_before_device_name/   shipped feature set, before the device_name training
+                           family was added (rules-engine report: device=bench-07)

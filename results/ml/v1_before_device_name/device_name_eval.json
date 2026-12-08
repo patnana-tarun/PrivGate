@@ -1,0 +1,12 @@
+{
+ "family": "device_name",
+ "model": "logreg-v1 (33 features)",
+ "generated": 1500,
+ "scored": 1500,
+ "fpr@0.50": 0.0407,
+ "fpr@0.30": 0.0953,
+ "bench-07": {
+  "key=device": 0.6894,
+  "no key": 0.741
+ }
+}

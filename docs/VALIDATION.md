@@ -1,0 +1,100 @@
+# PrivGate validation
+
+[Main README](../README.md) · [Architecture](ARCHITECTURE.md) · [ML model](ML_MODEL.md) · [Pi to-do list](TEAM_TODO.md)
+
+This page lists the eleven acceptance tests (AT-1 to AT-11), their status and only real numbers. A test marked **pending** has not been run; its row says where and how to run it. Nothing here was measured on the Raspberry Pi yet. The QNX-only code (`capture_bpf.c`, `resmgr_qnx.c`, `supervisor.c` pulse path, `heartbeat_client.c`) has not been compiled yet, because no QNX SDP is installed on the development laptop.
+
+## Status at a glance
+
+| ID | Test | Status | Numbers (laptop unless stated) |
+| --- | --- | --- | --- |
+| AT-1 | Replay all repo pcaps through the stream pipeline | **Partly done.** Linux: pass. QNX: pending. MQTTset: planned, not used | `make host-test-stream`: 55 passed, 0 failed; also clean under TSan and ASan/UBSan. Replay: about 150,000 frames in 0.7 s, 13 MB RSS |
+| AT-2 | Live capture on the Pi, 10,000 numbered packets | pending (run on the Pi, see TEAM_TODO Part 7) | none yet |
+| AT-3 | Canaries: every rule, every split position, 0 found in stored files | **Pass (laptop replay); Pi run pending** | rules engine: 883 split positions pass in the unit test. End to end: 0 of 14,316 canaries leaked, 0 of 25 decoys changed, 4 datasets × 3 policies (table below) |
+| AT-4 | Decoys unchanged | Pass in every end-to-end run so far | 0 decoys changed in all 12 end-to-end runs of the last `make host-test` (6 of the runs contain decoys, 4 to 18 each) |
+| AT-5 | Latency under CPU load (scenarios A to D) | pending (run on the Pi, see TEAM_TODO Part 7) | none yet |
+| AT-6 | Fault injection: 10x `kill -9`, 10x `kill -STOP` | **Linux build: pass. QNX pulse path: pending** (run on the Pi, see TEAM_TODO Part 7) | 20 of 20 recovered; max downtime 202 ms with the default 200 ms backoff (about 203 ms in an earlier run). Ring flood and disk full: pending on the Pi |
+| AT-7 | Model: held-out families, public benchmark, C vs Python parity | Pass on the laptop; SecretBench not used | parity 10,000 of 10,000 at thresholds 0.30 and 0.50 (max probability difference 0). 631 ns median per call (663 ns in a re-run today). Held-out families at 0.50: recall 0.928, FPR 0.061. CredData (partial, out of domain): precision 0.808, recall 0.405, FPR 0.151 at 0.50 |
+| AT-8 | Resource manager: `cat`, `tcpdump -r`, policy change, non-root write refused | pending (run on the Pi, see TEAM_TODO Part 7) | dashboard server (reads the same files through a mirror folder): 38 checks pass on the laptop |
+| AT-9 | Soak, 2 hours at demo rate | pending (run on the Pi, see TEAM_TODO Part 7) | none yet |
+| AT-10 | Fresh-eyes build by someone outside the team | pending (needs a person) | none yet |
+| AT-11 | Red team, 1 hour per person | pending (needs people) | score before and after fixes will be published here |
+
+## What `make host-test` reports today
+
+Run on the laptop described below, with the leak-fix pass on the rules engine still in progress. `make host-test` **fails**, and only in `host-test-e2e`; every other target passes. The run was repeated with `make -k host-test` so the later targets were also executed.
+
+| Target | Result |
+| --- | --- |
+| batch layers and statistics (`test`, `stats-test`) | ALL CHECKS PASSED |
+| `host-test-e2e` (replay of every canary dataset under every policy, then `check_leaks.py`) | 12 of 12 dataset runs pass: 0 leaks, 0 decoys changed (table below). Before the leak fix: 8 of 12 failed |
+| `host-test-stream` | 55 passed, 0 failed |
+| latency histogram test | ALL CHECKS PASSED |
+| `host-test-ml` (parity and sanity) | PASS: 10,000 samples, agree 100.00 % |
+| `host-test-rules` | ALL CHECKS PASSED |
+| `host-test-fuzz` | 200,000 iterations, 145,016 fields masked, 52,027 wipes, 0 failures |
+| `host-test-supervisor` | ALL CHECKS PASSED: 10x `kill -9` and 10x `kill -STOP` recovered, max downtime 202 ms |
+| `host-test-web` | ALL CHECKS PASSED |
+
+End-to-end detail, before and after the leak fix (canaries are fake secrets that must never appear in a stored file; decoys are harmless look-alikes that must stay unchanged):
+
+| Policy | Dataset | Canaries | Leaked before fix | Leaked after fix | Decoys changed after fix | Result after fix |
+| --- | --- | ---: | ---: | ---: | ---: | --- |
+| lenient | canary_ai | 12 | 0 | 0 | 0 of 7 | OK |
+| lenient | canary_decoys | 72 | 0 | 0 | 0 of 18 | OK |
+| lenient | canary_mqtt | 6,496 | 52 | 0 | 0 | OK |
+| lenient | canary_splits | 1,027 | 12 | 0 | 0 | OK |
+| standard | canary_ai | 129 | 39 | 0 | 0 of 7 | OK |
+| standard | canary_decoys | 78 | 0 | 0 | 0 of 18 | OK |
+| standard | canary_mqtt | 9,208 | 207 | 0 | 0 | OK |
+| standard | canary_splits | 1,175 | 90 | 0 | 0 | OK |
+| strict | canary_ai | 137 | 39 | 0 | 0 of 4 | OK |
+| strict | canary_decoys | 88 | 0 | 0 | 0 of 14 | OK |
+| strict | canary_mqtt | 12,824 | 264 | 0 | 0 | OK |
+| strict | canary_splits | 1,267 | 90 | 0 | 0 | OK |
+
+The "before" column was measured while the leak fix was in progress. After the fix (`make host-test-e2e`, also under ASan/UBSan via `make sanitize-test`): **0 leaks and 0 changed decoys in all 12 runs.**
+
+Any leak that remains after the fix will be listed under Limits in the README with its test case. We do not hide it.
+
+## Failures found and fixed
+
+Every failure below was found by our own tests or by review, then turned into a test case.
+
+| What failed | Effect | Fix |
+| --- | --- | --- |
+| HTML `input` field values | The value of an HTML `input` field leaked into a stored file | Fixed in the rules engine; regression test added |
+| MQTT topic VIN whose maker code contains the letter Q | The VIN leaked | Fixed; test cases use the invented maker code `ZQX` (`tests/test_rules.c`) |
+| Hex-encoded AI secrets | Secrets written as hex strings leaked | Fixed; covered by the canary datasets |
+| UUID decoys masked | A harmless `request_id` UUID was masked (false positive, would damage a log) | Fixed; UUIDs are decoys that must stay unchanged, and 0 decoys are changed in the end-to-end runs |
+| Device name false positive | The model scored `device=bench-07` at 0.689 and masked it under `standard` | New training family `device_name`; score now 0.378, still masked under `strict` (0.30). Overall held-out recall and FPR did not get worse (0.9273 / 0.0620 before, 0.9284 / 0.0613 after, at 0.50). Details: [ML_MODEL.md](ML_MODEL.md) section 5.3. One side effect: the `signal_dump` decoy family got worse (FPR 0.20 to 0.28) |
+| Split-value leaks | A value cut across segments leaked pieces of itself (`canary_splits`, and the "ai split" family in `canary_ai`) | Fixed in the rules engine (6 leak classes: AI value cut at a segment end, `+` phone across segments, MQTT topic VIN cut at a segment end, topic VINs with only 1 digit, AI value inside a split PUBLISH, HTML `value=`). Every class has a regression test at every cut position in `tests/test_rules.c` (`test_leak_regressions`). Trade-off: a value under an unknown key that is cut by a segment end is now masked whole (fail closed), which can over-mask a harmless value in that position |
+
+## Not yet done
+
+- **Public traffic data** (MQTTset, Automotive Ethernet Intrusion Dataset) and **SecretBench**: planned, not used. See [THIRD_PARTY.md](../THIRD_PARTY.md).
+- **No baseline** (detect-secrets, CredSweeper) was run on the same values as the model.
+- **Pi measurements** (AT-2, 5, 6 on QNX, 8, 9): pending.
+- **Fresh-eyes build and red team** (AT-10, AT-11): pending.
+
+## Environment (all numbers above)
+
+| Item | Value |
+| --- | --- |
+| CPU | 13th Gen Intel Core i7-13650HX (x86-64) |
+| OS | Ubuntu 24.04.5 LTS, Linux 7.0.0-44-generic |
+| Compiler | gcc 13.3.0 (Ubuntu 13.3.0-6ubuntu2~24.04.1), `-std=gnu11 -O2` |
+| Python | 3.12.3 |
+| Mode | pcap replay (no root, no real-time priorities: `privgw` prints a warning and continues with normal scheduling) |
+| Target hardware | Raspberry Pi 4 or 5 with QNX 8.0: **pending**; model, image version and temperature will be recorded with each Pi run |
+
+## How to reproduce
+
+```sh
+make host-test        # all Linux tests; currently fails only in host-test-e2e
+make -k host-test     # keep going past a failing target
+make sanitize-test    # ASan + UBSan
+make tsan-test        # ThreadSanitizer
+```
+
+On the Pi: see [TEAM_TODO.md](TEAM_TODO.md) Part 7, which gives the command, pass rule and result folder for each test.

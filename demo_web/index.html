@@ -1,0 +1,126 @@
+<!doctype html>
+<!--
+  index.html - "demo shop" for the live Wireshark demo (served by server.py).
+  One card per sanitizer feature. The case number starts every URL, so
+  Wireshark's Info column shows which case a packet belongs to. Fake data only.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sanitizer Demo Shop</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <h1>Sanitizer Demo Shop</h1>
+  <p>Plain HTTP, no encryption: Wireshark sees everything sent from this page.
+     Every value is fake. Run the cases in order; each one tests one rule of the QNX server.</p>
+</header>
+<main class="grid">
+
+<section class="card">
+  <p class="tag">C1 &middot; password + e-mail</p><h2>Sign in</h2>
+  <form method="post" action="/c1/login">
+    <label>E-mail <input name="email" type="email" value="alice@example.com" required></label>
+    <label>Password <input name="password" type="password" value="Secret123" required></label>
+    <button>Sign in</button>
+  </form>
+  <p class="rule">Masks: password value, e-mail user name. Also sets a session cookie.</p>
+</section>
+
+<section class="card">
+  <p class="tag">C2 &middot; cookie</p><h2>My account</h2>
+  <p>Opens a page that needs the session cookie from C1.</p>
+  <a class="button" href="/c2/account">Open my account</a>
+  <p class="rule">Masks: the <code>Cookie</code> header the browser sends, and the e-mail in the reply. Run C1 first.</p>
+</section>
+
+<section class="card">
+  <p class="tag">C3 &middot; password in a link</p><h2>Quick login link</h2>
+  <p>An old app that puts the password in the address.</p>
+  <a class="button" href="/c3/api/login?user=bob&amp;pwd=hunter2">Open /c3/api/login?user=bob&amp;pwd=hunter2</a>
+  <p class="rule">Masks: the <code>pwd=</code> value inside the request line.</p>
+</section>
+
+<section class="card">
+  <p class="tag">C4 &middot; two passwords</p><h2>Change password</h2>
+  <form method="post" action="/c4/change-password">
+    <label>Old password <input name="old_passwd" type="password" value="Winter2025"></label>
+    <label>New password <input name="pass" type="password" value="Summer2026!"></label>
+    <button>Change</button>
+  </form>
+  <p class="rule">Masks: <code>passwd=</code> and <code>pass=</code> values (2 fields).</p>
+</section>
+
+<section class="card">
+  <p class="tag">C5 &middot; card number</p><h2>Checkout</h2>
+  <form method="post" action="/c5/checkout">
+    <label>Name on card <input name="name" value="Alice Kumar"></label>
+    <label>E-mail for receipt <input name="email" type="email" value="alice.kumar@example.com"></label>
+    <label>Card number <input name="card" value="4111 1111 1111 1111"></label>
+    <label>Expiry <input name="expiry" value="12/28"></label>
+    <button>Pay Rs 5,499</button>
+  </form>
+  <p class="rule">Masks: card except the last 4 digits (the browser sends spaces as <code>+</code>), e-mail user name. Name and expiry stay.</p>
+</section>
+
+<section class="card">
+  <p class="tag">C6 &middot; card formats</p><h2>Save a card</h2>
+  <div class="buttons">
+    <button data-post="/c6/cards/dashes" data-body="card=5500-0000-0000-0004">With dashes</button>
+    <button data-post="/c6/cards/plain" data-body="card=4111111111111111">16 digits, no gaps</button>
+    <button data-post="/c6/cards/amex" data-body="card=378282246310005">Amex, 15 digits</button>
+  </div>
+  <p class="rule">Masks: every format, last 4 digits kept.</p>
+</section>
+
+<section class="card">
+  <p class="tag">C7 &middot; Basic auth</p><h2>Admin panel</h2>
+  <p>The browser asks for a user name and password in its own box. Type anything fake, e.g. admin / Admin@123.</p>
+  <a class="button" href="/c7/admin">Open admin panel</a>
+  <p class="rule">Masks: the <code>Authorization: Basic</code> header.</p>
+</section>
+
+<section class="card">
+  <p class="tag">C8 &middot; API token</p><h2>Load my orders</h2>
+  <p>A mobile-app style request with a secret token.</p>
+  <button data-get="/c8/api/orders" data-token="eyJhbGciOiJIUzI1NiJ9.ZmFrZS1kZW1vLXRva2Vu.c2lnbmF0dXJl">Load orders</button>
+  <p class="rule">Masks: the <code>Authorization: Bearer</code> token.</p>
+</section>
+
+<section class="card">
+  <p class="tag">C9 &middot; free text</p><h2>Contact support</h2>
+  <form method="post" action="/c9/contact">
+    <label>Message <textarea name="message" rows="4">Hi, order 7781 failed. Reach me at priya.n@example.com or +91 98765 43210. I paid with 4111 1111 1111 1111.</textarea></label>
+    <button>Send</button>
+  </form>
+  <p class="rule">Masks: e-mail and card found inside normal text. The phone number stays.</p>
+</section>
+
+<section class="card wide">
+  <p class="tag">C10 &middot; edge cases</p><h2>Tricky inputs</h2>
+  <div class="buttons">
+    <button data-post="/c10/edge/upper-case-keys" data-body="user=carol&amp;PASSWORD=TopSecret1&amp;Pwd=abc123">Keys in capitals</button>
+    <button data-post="/c10/edge/many-in-one" data-body="email=dave%40example.org&amp;password=Pa55word&amp;card=4111+1111+1111+1111">3 secrets in 1 packet</button>
+    <button data-post="/c10/edge/not-secrets" data-body="phone=%2B91+98765+43210&amp;order=1234+5678+9012&amp;date=2026-10-16&amp;ip=10.0.0.1&amp;price=5499">Numbers that are not secrets</button>
+    <button data-post="/c10/edge/card-length-edges" data-body="a=4000056655665&amp;b=400005665566&amp;c=12345678901234567890">13 vs 12 vs 20 digits</button>
+    <button data-post="/c10/edge/word-password" data-body="note=I+forgot+my+password+again&amp;topic=help">The word "password"</button>
+    <button data-post="/c10/edge/empty-password" data-body="user=eve&amp;password=&amp;remember=1">Empty password</button>
+    <button data-post="/c10/edge/email-variants" data-body="to=first.last%2Btag%40mail.example.co.in&amp;cc=bob_smith%40example.org">Unusual e-mails</button>
+  </div>
+  <p class="rule">Each button sends one packet. The terminal running server.py prints what QNX should do with it.</p>
+</section>
+
+<section class="card">
+  <p class="tag">C11 &middot; nothing to hide</p><h2>Product catalog</h2>
+  <p>Prices, order ids, a date and an IP address.</p>
+  <a class="button" href="/c11/catalog">Open catalog</a>
+  <p class="rule">Masks: nothing. Shows that normal data is left alone.</p>
+</section>
+
+</main>
+<pre id="output" aria-live="polite">Replies to the buttons appear here.</pre>
+<script src="/static/app.js"></script>
+</body>
+</html>

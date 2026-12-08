@@ -1,0 +1,42 @@
+train 63647 samples (22 families), test 46883 samples (32 families), held out: aws_shaped, base32_otp, basic_auth_b64, gps_pair, hex_0x_privkey, mac_address, mqtt_topic, pm_password, signal_dump, user_agent
+logreg            @0.30 in-dist P=0.9559 R=0.9899 FPR=0.0224 | dev held-out R=0.9291 FPR=0.0618 | final held-out R=1.0000 FPR=0.2317
+logreg            @0.50 in-dist P=0.9765 R=0.9832 FPR=0.0116 | dev held-out R=0.8807 FPR=0.0089 | final held-out R=1.0000 FPR=0.1400
+tree_depth6       @0.30 in-dist P=0.9957 R=0.9973 FPR=0.0021 | dev held-out R=0.8882 FPR=0.0033 | final held-out R=1.0000 FPR=0.4860
+tree_depth6       @0.50 in-dist P=0.9957 R=0.9973 FPR=0.0021 | dev held-out R=0.8882 FPR=0.0033 | final held-out R=1.0000 FPR=0.4860
+gbm_100x3         @0.30 in-dist P=0.9997 R=0.9997 FPR=0.0001 | dev held-out R=0.9271 FPR=0.0349 | final held-out R=1.0000 FPR=0.3843
+gbm_100x3         @0.50 in-dist P=1.0000 R=0.9988 FPR=0.0000 | dev held-out R=0.8882 FPR=0.0147 | final held-out R=1.0000 FPR=0.3387
+entropy_baseline  @0.30 in-dist P=0.5050 R=0.8822 FPR=0.4247 | dev held-out R=0.8540 FPR=0.5378 | final held-out R=0.9997 FPR=0.8700
+entropy_baseline  @0.50 in-dist P=0.6156 R=0.8370 FPR=0.2566 | dev held-out R=0.7520 FPR=0.4580 | final held-out R=0.9930 FPR=0.7053
+exported logreg-v1 (33 features) -> tools/ml/model.json, common/pg_model_gen.c/.h (13.4 s)
+  b64_random        1 scored=1500 recall@0.50=0.9987 @0.30=0.9993
+  hex_key           1 scored=1500 recall@0.50=1.0000 @0.30=1.0000
+  urlsafe_token     1 scored=1500 recall@0.50=0.9967 @0.30=0.9993
+  jwt               1 scored=1500 recall@0.50=1.0000 @0.30=1.0000
+  prefixed_key      1 scored=1500 recall@0.50=1.0000 @0.30=1.0000
+  human_password    1 scored=1500 recall@0.50=0.8913 @0.30=0.9320
+  session_id        1 scored=1500 recall@0.50=0.9960 @0.30=0.9987
+  base32_otp      D 1 scored=1500 recall@0.50=0.8060 @0.30=0.8767
+  aws_shaped      D 1 scored=1500 recall@0.50=0.8580 @0.30=0.9293
+  pm_password     D 1 scored=1500 recall@0.50=0.9780 @0.30=0.9813
+  uuid              0 scored=1500 fpr@0.50=0.0000 @0.30=0.0000
+  iso_timestamp     0 scored=1500 fpr@0.50=0.0000 @0.30=0.0000
+  number            0 scored= 547 fpr@0.50=0.0000 @0.30=0.0000
+  speed             0 scored=1346 fpr@0.50=0.0567 @0.30=0.0653
+  compass           0 scored=1500 fpr@0.50=0.0000 @0.30=0.0000
+  fault_codes       0 scored=1500 fpr@0.50=0.0000 @0.30=0.0000
+  hostname          0 scored=1500 fpr@0.50=0.0000 @0.30=0.0000
+  url_path          0 scored=1490 fpr@0.50=0.0000 @0.30=0.0013
+  version           0 scored=1500 fpr@0.50=0.0000 @0.30=0.0000
+  enum_word         0 scored=1500 fpr@0.50=0.0180 @0.30=0.0373
+  sentence          0 scored=1500 fpr@0.50=0.0000 @0.30=0.0000
+  hex_color         0 scored=1500 fpr@0.50=0.0180 @0.30=0.0427
+  can_id            0 scored=1500 fpr@0.50=0.0587 @0.30=0.1147
+  identifier        0 scored=1500 fpr@0.50=0.0087 @0.30=0.0327
+  mqtt_topic      D 0 scored=1500 fpr@0.50=0.0220 @0.30=0.1680
+  user_agent      D 0 scored=1500 fpr@0.50=0.0047 @0.30=0.0173
+  mac_address     D 0 scored=1500 fpr@0.50=0.0000 @0.30=0.0000
+  basic_auth_b64  F 1 scored=1500 recall@0.50=1.0000 @0.30=1.0000
+  hex_0x_privkey  F 1 scored=1500 recall@0.50=1.0000 @0.30=1.0000
+  gps_pair        F 0 scored=1500 fpr@0.50=0.0000 @0.30=0.0000
+  signal_dump     F 0 scored=1500 fpr@0.50=0.2800 @0.30=0.4633
+  device_name       0 scored=1500 fpr@0.50=0.0053 @0.30=0.0260

@@ -1,0 +1,45 @@
+[batch] 12 distinct frames from capture
+[batch] 72 frames in batch, replayed 5 extra full pass(es)
+[batch] frame bytes 65550 (min 65536), blob incl. alignment 65803
+[batch] descriptor table 2304 bytes, timestamps in us
+[test] injected 0 IP checksum fault(s)
+
+[L2 Ethernet thread] frame No. 2 -> OK
+----- Layer 2: Ethernet II -----
+  Destination     : 02:aa:bb:cc:dd:02
+  Source          : 02:aa:bb:cc:dd:01
+  Type            : IPv4 (0x0800)
+  -> zeroed 14 header bytes
+
+[L3 IPv4 thread] frame No. 2 -> OK
+----- Layer 3: Internet Protocol Version 4 -----
+  Version         : 4
+  Header Length   : 20 bytes (5)
+  DSCP/ECN        : 0x00
+  Total Length    : 167
+  Identification  : 0x03e9 (1001)
+  Flags           : 0x2, Don't fragment
+  Fragment Offset : 0
+  Time to Live    : 64
+  Protocol        : TCP (6)
+  Header Checksum : 0x44f9 [correct]
+  Source Address  : 192.168.56.10
+  Destination     : 192.168.56.20
+  -> zeroed 20 header bytes
+
+[L4 TCP/UDP thread] frame No. 2 -> OK
+----- Layer 4: Transmission Control Protocol -----
+  Source Port     : 51000
+  Destination Port: 80
+  Sequence Number : 1001000 (raw)
+  Ack Number      : 1 (raw)
+  Header Length   : 20 bytes (5)
+  Flags           : 0x018 (PSH, ACK)
+  Window          : 64240
+  Checksum        : 0x7420
+  Payload         : 127 bytes
+  -> zeroed 20 header bytes, masked 1 sensitive field(s)
+
+[test] frames: 72  rejected: 6  masked fields: 72
+[test] rejected by layer  L2:6  L3:0  L4:0
+[test] ALL CHECKS PASSED

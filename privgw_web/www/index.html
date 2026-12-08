@@ -1,0 +1,145 @@
+<!doctype html>
+<!--
+  index.html - PrivGate live dashboard (served by privgw-web)
+  Raw traffic (fetched by the browser from the laptop simulator) next to the
+  clean traffic PrivGate stores, plus counters, masks, AI catches and
+  latency. No external fonts, scripts or CDNs: the bench network is offline.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>PrivGate · live</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<div id="mock-banner" class="mock-banner" hidden>UI MOCK · numbers come from mock_state.py and are not results</div>
+
+<header class="top">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true">
+      <path class="logo-shield" d="M16 2 4 6.5v8.2c0 7.3 5 13.3 12 15.3 7-2 12-8 12-15.3V6.5L16 2Z"/>
+      <path class="logo-mark" d="M10 13h12M10 17.5h7.5M10 22h4.5"/>
+      <circle class="logo-dot" cx="21.5" cy="21" r="3"/>
+    </svg>
+    <div>
+      <h1 class="wordmark">Priv<span>Gate</span></h1>
+      <p class="tagline">Test benches record everything. PrivGate records everything except the person.</p>
+    </div>
+  </div>
+
+  <div id="status" class="status" data-state="connecting" role="status" aria-live="polite">
+    <span class="dot" aria-hidden="true"></span>
+    <span id="status-text" class="status-text">Connecting…</span>
+    <span class="status-meta">
+      <span>up <b id="uptime" class="num">–</b></span>
+      <span>restarts <b id="restarts-pill" class="num">–</b></span>
+    </span>
+  </div>
+
+  <div class="policy">
+    <span id="policy-label" class="policy-label">Policy</span>
+    <div class="seg" role="group" aria-labelledby="policy-label">
+      <button type="button" data-policy="lenient" aria-pressed="false" title="ML flags only; VIN keeps maker code; GPS 3 decimals">Lenient</button>
+      <button type="button" data-policy="standard" aria-pressed="false" title="ML masks above threshold; VIN keeps maker code; GPS 2 decimals">Standard</button>
+      <button type="button" data-policy="strict" aria-pressed="false" title="Lower ML threshold; VIN and GPS fully masked; TLS payloads dropped">Strict</button>
+    </div>
+    <span id="policy-msg" class="policy-msg" aria-live="polite"></span>
+  </div>
+</header>
+
+<div id="restart-banner" class="restart-banner" role="alert" hidden></div>
+
+<main id="main">
+  <section class="kpis" aria-label="Gateway counters">
+    <div class="kpi" id="k-pkts"><span class="k-label">Packets</span><span class="k-value num">–</span><span class="k-sub num"></span></div>
+    <div class="kpi" id="k-mb"><span class="k-label">Data</span><span class="k-value num">–</span><span class="k-sub num"></span></div>
+    <div class="kpi accent-clean" id="k-masked"><span class="k-label">Masked</span><span class="k-value num">–</span><span class="k-sub num"></span></div>
+    <div class="kpi accent-ai" id="k-ai"><span class="k-label">AI catches</span><span class="k-value num">–</span><span class="k-sub num"></span></div>
+    <div class="kpi" id="k-drops"><span class="k-label">Drops</span><span class="k-value num">–</span><span class="k-sub num"></span></div>
+    <div class="kpi" id="k-rejects"><span class="k-label">Rejects</span><span class="k-value num">–</span><span class="k-sub num"></span></div>
+    <div class="kpi" id="k-restarts"><span class="k-label">Restarts</span><span class="k-value num">–</span><span class="k-sub">by the supervisor</span></div>
+    <div class="kpi" id="k-files"><span class="k-label">Files written</span><span class="k-value num">–</span><span class="k-sub num"></span></div>
+  </section>
+
+  <section class="compare" aria-label="Raw traffic compared with clean stored traffic">
+    <article class="panel panel-raw" aria-labelledby="raw-title">
+      <header class="panel-head">
+        <h2 id="raw-title"><span class="tag tag-raw">RAW</span> on the laptop</h2>
+        <p class="panel-sub">what the simulator sent · <span id="raw-source" class="mono"></span></p>
+        <p class="panel-count"><b id="raw-count" class="num">0</b> sensitive values in view</p>
+      </header>
+      <ol id="raw-feed" class="feed" aria-live="off"></ol>
+      <div id="raw-empty" class="empty" hidden></div>
+    </article>
+
+    <div class="flow" aria-hidden="true">
+      <span class="flow-line"></span>
+      <span class="flow-badge">
+        <svg viewBox="0 0 32 32"><path d="M16 2 4 6.5v8.2c0 7.3 5 13.3 12 15.3 7-2 12-8 12-15.3V6.5L16 2Z"/></svg>
+        <span>PrivGate<br><small>QNX 8.0 · Pi</small></span>
+      </span>
+      <span class="flow-line"></span>
+    </div>
+
+    <article class="panel panel-clean" aria-labelledby="clean-title">
+      <header class="panel-head">
+        <h2 id="clean-title"><span class="tag tag-clean">CLEAN</span> stored by PrivGate</h2>
+        <p class="panel-sub">what reaches the pcap files · <span class="mono">/dev/privgw/recent</span></p>
+        <p class="panel-count"><b id="clean-count" class="num">0</b> masked spans in view</p>
+      </header>
+      <ol id="clean-feed" class="feed" aria-live="off"></ol>
+      <div id="clean-empty" class="empty" hidden></div>
+    </article>
+  </section>
+
+  <section class="lower">
+    <article class="card" aria-labelledby="masks-title">
+      <header class="card-head">
+        <h2 id="masks-title">Masks by type</h2>
+        <p class="card-sub">fields masked since start</p>
+      </header>
+      <div id="masks-chart" class="bars" role="table" aria-label="Masks by type"></div>
+    </article>
+
+    <article class="card" aria-labelledby="ai-title">
+      <header class="card-head">
+        <h2 id="ai-title">AI catches</h2>
+        <p class="card-sub">keys no rule knew · values are never shown</p>
+      </header>
+      <ol id="ai-list" class="ai-list"></ol>
+      <div id="ai-empty" class="empty small">No AI catches yet.</div>
+    </article>
+
+    <article class="card" aria-labelledby="lat-title">
+      <header class="card-head">
+        <h2 id="lat-title">Latency</h2>
+        <p class="card-sub">capture → clean, measured on the Pi</p>
+      </header>
+      <div class="lat-grid">
+        <div class="lat"><span class="k-label">p50</span><span id="lat-p50" class="lat-value num">–</span><span class="unit">µs</span></div>
+        <div class="lat"><span class="k-label">p99</span><span id="lat-p99" class="lat-value num">–</span><span class="unit">µs</span></div>
+        <div class="lat"><span class="k-label">max</span><span id="lat-max" class="lat-value num">–</span><span class="unit">µs</span></div>
+        <div class="lat ml"><span class="k-label">ML p50</span><span id="ml-p50" class="lat-value num">–</span><span class="unit">ns / token</span></div>
+        <div class="lat ml"><span class="k-label">ML p99</span><span id="ml-p99" class="lat-value num">–</span><span class="unit">ns / token</span></div>
+      </div>
+      <figure class="spark">
+        <figcaption><span>p99 latency, last 2 min (µs)</span><span id="spark-range" class="num"></span></figcaption>
+        <svg id="spark" viewBox="0 0 300 64" preserveAspectRatio="none" role="img" aria-label="p99 latency history"></svg>
+      </figure>
+      <p class="model">Model <b id="model">–</b> · <span id="ml-scored" class="num">–</span> values scored</p>
+    </article>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>privgw-web reads only <code>stats</code>, <code>recent</code> and <code>policy</code> from <code id="dev-dir">/dev/privgw</code>; it never serves raw data.</span>
+  <span>The RAW panel is fetched by this browser from the laptop simulator, never via the Pi.</span>
+</footer>
+
+<div id="tip" class="tip" role="tooltip" hidden></div>
+</body>
+</html>

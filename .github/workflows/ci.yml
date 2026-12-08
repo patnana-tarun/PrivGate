@@ -1,0 +1,42 @@
+# ---------------------------------------------------------------------------
+# PrivGate host CI (test-bed layer 1): every push and pull request runs the
+# portable C code and the Python tools on Linux:
+#   - all unit / stream / end-to-end tests        (make host-test)
+#   - the same under AddressSanitizer + UBSan      (make sanitize-test)
+#   - threaded tests under ThreadSanitizer         (make tsan-test)
+#   - a short libFuzzer run of the rules engine    (clang)
+# The QNX build itself needs the licensed QNX SDP, so it runs on the team's
+# laptops (make) and the result is shown on the Raspberry Pi.
+# ---------------------------------------------------------------------------
+name: host-ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build tools
+        run: sudo apt-get update && sudo apt-get install -y build-essential python3
+      - name: Unit, stream and end-to-end tests
+        run: make host-test
+      - name: AddressSanitizer + UndefinedBehaviorSanitizer
+        run: make sanitize-test
+      - name: ThreadSanitizer
+        run: make tsan-test
+
+  fuzz:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install clang
+        run: sudo apt-get update && sudo apt-get install -y clang
+      - name: libFuzzer on the rules engine (60 s)
+        run: |
+          mkdir -p build/fuzz
+          clang -std=gnu11 -O1 -g -DPG_LIBFUZZER -fsanitize=fuzzer,address,undefined \
+            -o build/fuzz/fuzz_rules tests/fuzz_rules.c $(ls common/pg_*.c) common/pkt_layers.c -lm
+          ./build/fuzz/fuzz_rules -max_total_time=60 -max_len=9216

@@ -1,0 +1,166 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 700" width="1280" height="700" font-family="DejaVu Sans, Verdana, Arial, sans-serif">
+  <title>PrivGate architecture</title>
+  <desc>A laptop simulator sends vehicle traffic over an Ethernet cable to a Raspberry Pi running QNX 8.0. On the Pi, privgw captures frames, masks them in a pipeline of five threads and writes clean pcap files. privgw-sup supervises privgw with heartbeat pulses. privgw-web serves a dashboard from the /dev/privgw resource manager. Raw data exists only inside privgw.</desc>
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#334155"/>
+    </marker>
+    <marker id="arrr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#b91c1c"/>
+    </marker>
+    <marker id="arrg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#15803d"/>
+    </marker>
+  </defs>
+  <rect width="1280" height="700" fill="#f8fafc"/>
+  <text x="640" y="34" text-anchor="middle" font-size="22" font-weight="bold" fill="#0f172a">PrivGate: the test-bench tap that masks the person and keeps the signal</text>
+
+  <!-- LEFT: laptop -->
+  <rect x="20" y="70" width="200" height="500" rx="10" fill="#ffffff" stroke="#64748b" stroke-width="2"/>
+  <text x="120" y="98" text-anchor="middle" font-size="16" font-weight="bold" fill="#0f172a">Laptop</text>
+  <text x="120" y="116" text-anchor="middle" font-size="12" fill="#475569">10.0.0.2</text>
+  <rect x="38" y="140" width="164" height="150" rx="8" fill="#e0f2fe" stroke="#0369a1"/>
+  <text x="120" y="164" text-anchor="middle" font-size="14" font-weight="bold" fill="#0c4a6e">vehicle_sim.py</text>
+  <text x="120" y="184" text-anchor="middle" font-size="12" fill="#0c4a6e">fake fleet, fake data</text>
+  <text x="120" y="204" text-anchor="middle" font-size="12" fill="#0c4a6e">MQTT, HTTP, UDP-JSON</text>
+  <text x="120" y="224" text-anchor="middle" font-size="12" fill="#0c4a6e">canaries + decoys</text>
+  <text x="120" y="244" text-anchor="middle" font-size="12" fill="#0c4a6e">writes a manifest</text>
+  <text x="120" y="272" text-anchor="middle" font-size="12" fill="#0c4a6e">GET /raw :8090</text>
+  <rect x="38" y="320" width="164" height="90" rx="8" fill="#e0f2fe" stroke="#0369a1"/>
+  <text x="120" y="346" text-anchor="middle" font-size="14" font-weight="bold" fill="#0c4a6e">check_leaks.py</text>
+  <text x="120" y="366" text-anchor="middle" font-size="12" fill="#0c4a6e">manifest vs clean pcaps</text>
+  <text x="120" y="386" text-anchor="middle" font-size="12" fill="#0c4a6e">leaked? decoys changed?</text>
+  <rect x="38" y="440" width="164" height="110" rx="8" fill="#f1f5f9" stroke="#94a3b8" stroke-dasharray="5 3"/>
+  <text x="120" y="466" text-anchor="middle" font-size="13" font-weight="bold" fill="#334155">Not on the Pi</text>
+  <text x="120" y="486" text-anchor="middle" font-size="12" fill="#334155">the simulator is the only</text>
+  <text x="120" y="504" text-anchor="middle" font-size="12" fill="#334155">place raw test data</text>
+  <text x="120" y="522" text-anchor="middle" font-size="12" fill="#334155">exists outside privgw</text>
+
+  <!-- cable -->
+  <line x1="220" y1="215" x2="300" y2="215" stroke="#b91c1c" stroke-width="3" marker-end="url(#arrr)"/>
+  <text x="260" y="196" text-anchor="middle" font-size="12" fill="#b91c1c" font-weight="bold">raw</text>
+  <text x="260" y="238" text-anchor="middle" font-size="11" fill="#475569">Ethernet</text>
+  <text x="260" y="252" text-anchor="middle" font-size="11" fill="#475569">cable</text>
+
+  <!-- PI -->
+  <rect x="300" y="70" width="720" height="610" rx="12" fill="#fffbeb" stroke="#b45309" stroke-width="3"/>
+  <text x="660" y="98" text-anchor="middle" font-size="16" font-weight="bold" fill="#78350f">Raspberry Pi, QNX 8.0 (10.0.0.1): 3 processes and the /dev/privgw files</text>
+
+  <!-- privgw -->
+  <rect x="318" y="114" width="684" height="300" rx="10" fill="#fee2e2" stroke="#b91c1c" stroke-width="3"/>
+  <text x="338" y="140" font-size="16" font-weight="bold" fill="#7f1d1d">1. privgw</text>
+  <text x="430" y="140" font-size="13" fill="#7f1d1d">the ONLY process that holds raw data</text>
+
+  <rect x="338" y="156" width="104" height="74" rx="7" fill="#ffffff" stroke="#b91c1c"/>
+  <text x="390" y="180" text-anchor="middle" font-size="13" font-weight="bold" fill="#0f172a">capture</text>
+  <text x="390" y="198" text-anchor="middle" font-size="12" fill="#334155">/dev/bpf</text>
+  <text x="390" y="216" text-anchor="middle" font-size="12" font-weight="bold" fill="#b91c1c">prio 21</text>
+
+  <rect x="470" y="156" width="82" height="74" rx="7" fill="#ffffff" stroke="#b91c1c"/>
+  <text x="511" y="180" text-anchor="middle" font-size="13" font-weight="bold" fill="#0f172a">L2</text>
+  <text x="511" y="198" text-anchor="middle" font-size="12" fill="#334155">Ethernet</text>
+  <text x="511" y="216" text-anchor="middle" font-size="12" font-weight="bold" fill="#b91c1c">prio 20</text>
+
+  <rect x="580" y="156" width="82" height="74" rx="7" fill="#ffffff" stroke="#b91c1c"/>
+  <text x="621" y="180" text-anchor="middle" font-size="13" font-weight="bold" fill="#0f172a">L3</text>
+  <text x="621" y="198" text-anchor="middle" font-size="12" fill="#334155">IPv4</text>
+  <text x="621" y="216" text-anchor="middle" font-size="12" font-weight="bold" fill="#b91c1c">prio 20</text>
+
+  <rect x="690" y="156" width="170" height="74" rx="7" fill="#ffffff" stroke="#b91c1c"/>
+  <text x="775" y="178" text-anchor="middle" font-size="13" font-weight="bold" fill="#0f172a">L4 + rules + model</text>
+  <text x="775" y="196" text-anchor="middle" font-size="12" fill="#334155">TCP/UDP, MQTT/HTTP/JSON</text>
+  <text x="775" y="216" text-anchor="middle" font-size="12" font-weight="bold" fill="#b91c1c">prio 20</text>
+
+  <rect x="888" y="156" width="96" height="74" rx="7" fill="#ffffff" stroke="#b91c1c"/>
+  <text x="936" y="180" text-anchor="middle" font-size="13" font-weight="bold" fill="#0f172a">writer</text>
+  <text x="936" y="198" text-anchor="middle" font-size="12" fill="#334155">wipes slot</text>
+  <text x="936" y="216" text-anchor="middle" font-size="12" font-weight="bold" fill="#b91c1c">prio 12</text>
+
+  <line x1="442" y1="193" x2="470" y2="193" stroke="#334155" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="552" y1="193" x2="580" y2="193" stroke="#334155" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="662" y1="193" x2="690" y2="193" stroke="#334155" stroke-width="2" marker-end="url(#arr)"/>
+  <line x1="860" y1="193" x2="888" y2="193" stroke="#334155" stroke-width="2" marker-end="url(#arr)"/>
+
+  <rect x="338" y="256" width="646" height="38" rx="6" fill="#fecaca" stroke="#b91c1c" stroke-dasharray="6 3"/>
+  <text x="661" y="280" text-anchor="middle" font-size="13" fill="#7f1d1d">ring of 1024 slots x 9216 B, allocated once; a slot is zeroed after its frame is written</text>
+
+  <text x="338" y="326" font-size="13" fill="#7f1d1d">5 threads, all SCHED_RR (limit 63). Main thread: heartbeat every 100 ms, only if all 5 stages moved.</text>
+  <text x="338" y="346" font-size="13" fill="#7f1d1d">Resource manager thread (prio 15) hands out only clean data and numbers.</text>
+  <text x="338" y="372" font-size="13" font-weight="bold" fill="#7f1d1d">Raw bytes live only in: ring slots, the bpf read buffer, the kernel.</text>
+  <text x="338" y="392" font-size="13" font-weight="bold" fill="#7f1d1d">Anything that cannot be inspected is wiped (fail closed).</text>
+
+  <!-- supervisor -->
+  <rect x="318" y="438" width="204" height="120" rx="8" fill="#ffffff" stroke="#6d28d9" stroke-width="2"/>
+  <text x="420" y="462" text-anchor="middle" font-size="14" font-weight="bold" fill="#4c1d95">2. privgw-sup</text>
+  <text x="420" y="482" text-anchor="middle" font-size="12" fill="#4c1d95">posix_spawn + restart</text>
+  <text x="420" y="500" text-anchor="middle" font-size="12" fill="#4c1d95">name_attach("privgw_sup")</text>
+  <text x="420" y="518" text-anchor="middle" font-size="12" fill="#4c1d95">3 missed beats: kill, respawn</text>
+  <text x="420" y="540" text-anchor="middle" font-size="12" font-weight="bold" fill="#4c1d95">prio 30, sees no packets</text>
+
+  <!-- resmgr -->
+  <rect x="548" y="438" width="214" height="120" rx="8" fill="#ffffff" stroke="#0f766e" stroke-width="2"/>
+  <text x="655" y="462" text-anchor="middle" font-size="14" font-weight="bold" fill="#134e4a">/dev/privgw resmgr</text>
+  <text x="655" y="482" text-anchor="middle" font-size="12" fill="#134e4a">stats   recent   policy   clean</text>
+  <text x="655" y="500" text-anchor="middle" font-size="12" fill="#134e4a">resmgr_attach, iofunc</text>
+  <text x="655" y="518" text-anchor="middle" font-size="12" fill="#134e4a">policy write: root only</text>
+  <text x="655" y="540" text-anchor="middle" font-size="12" font-weight="bold" fill="#134e4a">inside privgw, clean data only</text>
+
+  <!-- web -->
+  <rect x="788" y="438" width="214" height="120" rx="8" fill="#ffffff" stroke="#0369a1" stroke-width="2"/>
+  <text x="895" y="462" text-anchor="middle" font-size="14" font-weight="bold" fill="#0c4a6e">3. privgw-web</text>
+  <text x="895" y="482" text-anchor="middle" font-size="12" fill="#0c4a6e">dashboard + JSON API :8088</text>
+  <text x="895" y="500" text-anchor="middle" font-size="12" fill="#0c4a6e">reads /dev/privgw/* only</text>
+  <text x="895" y="518" text-anchor="middle" font-size="12" fill="#0c4a6e">POST /api/policy</text>
+  <text x="895" y="540" text-anchor="middle" font-size="12" font-weight="bold" fill="#0c4a6e">never serves raw data</text>
+
+  <!-- supervisor <-> privgw -->
+  <line x1="400" y1="414" x2="400" y2="438" stroke="#6d28d9" stroke-width="2.5" marker-start="url(#arr)" marker-end="url(#arr)"/>
+  <text x="414" y="430" font-size="11" fill="#6d28d9">pulse</text>
+  <!-- resmgr <-> privgw -->
+  <line x1="655" y1="414" x2="655" y2="438" stroke="#0f766e" stroke-width="2.5" marker-end="url(#arrg)"/>
+  <!-- web <- resmgr -->
+  <line x1="762" y1="498" x2="788" y2="498" stroke="#0f766e" stroke-width="2.5" marker-end="url(#arrg)"/>
+
+  <text x="660" y="590" text-anchor="middle" font-size="12" fill="#475569">pulse = a small non-blocking QNX kernel message (MsgSendPulse); the gateway never waits for the supervisor</text>
+  <text x="660" y="612" text-anchor="middle" font-size="12" fill="#475569">bench_sink (not shown) accepts the simulator's TCP/UDP so connections complete</text>
+  <text x="660" y="648" text-anchor="middle" font-size="12" fill="#92400e">Passive tap: privgw cannot send traffic. Not safety-certified.</text>
+
+  <!-- RIGHT -->
+  <line x1="1002" y1="205" x2="1060" y2="205" stroke="#15803d" stroke-width="3" marker-end="url(#arrg)"/>
+  <text x="1031" y="190" text-anchor="middle" font-size="12" fill="#15803d" font-weight="bold">clean</text>
+
+  <rect x="1060" y="70" width="200" height="190" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="2"/>
+  <text x="1160" y="98" text-anchor="middle" font-size="15" font-weight="bold" fill="#14532d">Clean pcap files</text>
+  <text x="1160" y="120" text-anchor="middle" font-size="12" fill="#14532d">privgw-DATE-NNNN.pcap</text>
+  <text x="1160" y="140" text-anchor="middle" font-size="12" fill="#14532d">rolling, keeps newest N</text>
+  <text x="1160" y="160" text-anchor="middle" font-size="12" fill="#14532d">.part until closed</text>
+  <text x="1160" y="188" text-anchor="middle" font-size="12" font-weight="bold" fill="#14532d">only masked frames</text>
+  <text x="1160" y="206" text-anchor="middle" font-size="12" font-weight="bold" fill="#14532d">are ever written</text>
+  <text x="1160" y="240" text-anchor="middle" font-size="12" fill="#14532d">test engineers, suppliers</text>
+
+  <rect x="1060" y="290" width="200" height="130" rx="10" fill="#dcfce7" stroke="#15803d" stroke-width="2"/>
+  <text x="1160" y="318" text-anchor="middle" font-size="15" font-weight="bold" fill="#14532d">Wireshark</text>
+  <text x="1160" y="340" text-anchor="middle" font-size="12" fill="#14532d">opens the clean pcap</text>
+  <text x="1160" y="360" text-anchor="middle" font-size="12" fill="#14532d">or cat /dev/privgw/clean</text>
+  <text x="1160" y="380" text-anchor="middle" font-size="12" fill="#14532d">before / after view:</text>
+  <text x="1160" y="398" text-anchor="middle" font-size="12" fill="#14532d">password=*********</text>
+  <line x1="1130" y1="260" x2="1130" y2="290" stroke="#15803d" stroke-width="2" marker-end="url(#arrg)"/>
+
+  <rect x="1060" y="450" width="200" height="130" rx="10" fill="#dbeafe" stroke="#1d4ed8" stroke-width="2"/>
+  <text x="1160" y="478" text-anchor="middle" font-size="15" font-weight="bold" fill="#1e3a8a">Dashboard</text>
+  <text x="1160" y="500" text-anchor="middle" font-size="12" fill="#1e3a8a">browser, http://10.0.0.1:8088</text>
+  <text x="1160" y="520" text-anchor="middle" font-size="12" fill="#1e3a8a">raw (from simulator) vs</text>
+  <text x="1160" y="538" text-anchor="middle" font-size="12" fill="#1e3a8a">clean (from the Pi)</text>
+  <text x="1160" y="558" text-anchor="middle" font-size="12" fill="#1e3a8a">policy buttons, restarts</text>
+  <line x1="1002" y1="520" x2="1060" y2="520" stroke="#1d4ed8" stroke-width="3" marker-end="url(#arr)"/>
+  <text x="1031" y="510" text-anchor="middle" font-size="12" fill="#1d4ed8">HTTP</text>
+
+  <!-- legend -->
+  <rect x="1060" y="600" width="200" height="80" rx="6" fill="#ffffff" stroke="#cbd5e1"/>
+  <line x1="1072" y1="620" x2="1102" y2="620" stroke="#b91c1c" stroke-width="3"/>
+  <text x="1110" y="624" font-size="12" fill="#334155">raw data path</text>
+  <line x1="1072" y1="642" x2="1102" y2="642" stroke="#15803d" stroke-width="3"/>
+  <text x="1110" y="646" font-size="12" fill="#334155">clean data path</text>
+  <line x1="1072" y1="664" x2="1102" y2="664" stroke="#6d28d9" stroke-width="3"/>
+  <text x="1110" y="668" font-size="12" fill="#334155">heartbeat pulse</text>
+</svg>

@@ -1,0 +1,51 @@
+# Build output (make / Momentics Build re-creates it)
+build/
+build-*/
+*.o
+
+# Crash dumps from QNX
+*.core
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Eclipse / Momentics workspace data (the project files .project,
+# .cproject and .settings/ ARE kept so the folder can be imported)
+.metadata/
+RemoteSystemsTempFiles/
+
+# Editors and OS
+.vscode/
+*.swp
+.DS_Store
+
+# Temporary logs, reports and archives (the examples' laptop_run.txt and
+# output_*.pcap files are NOT ignored: they are part of the examples)
+*.log
+*.tmp
+*~
+*.bak
+*.bak_*
+*.orig
+*.zip
+*.tgz
+*.tar.gz
+
+# PrivGate: local Python env, external datasets (never committed), run outputs
+.venv/
+data_ext/
+privgw_out/
+/tmp/
+results/**/tmp/
+
+# Internal team planning document (strategy, names); not for the public repo
+PrivGate Final Hackathon Document.md
+
+# Local run outputs from the bench
+pi_out/
+stored/
+stored_at2/
+out/
+out_at*/
+*.jsonl.tmp

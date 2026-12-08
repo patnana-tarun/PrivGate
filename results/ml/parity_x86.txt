@@ -1,0 +1,21 @@
+# make host-test-ml on 13th Gen Intel(R) Core(TM) i7-13650HX, Linux 7.0.0-44-generic, gcc 13, -O2, 2026-12-08T13:05Z
+[ml-parity] parity file has >= 10,000 valid samples                    OK
+[ml-parity] feature names: C == features.py                            OK
+[ml-parity] model name: C == model.json                                OK
+[ml-parity] should_score agreement 10000/10000                         OK
+[ml-parity] decision agreement @0.30 10000/10000                       OK
+[ml-parity] decision agreement @0.50 10000/10000                       OK
+[ml-parity] max |p_C - p_Python| = 0 (< 1e-9)                          OK
+[ml-parity] feature count within PG_ML_MAX_FEATURES                    OK
+[ml-parity] NULL key and NULL value accepted                           OK
+[ml-parity] 7-byte value not scored                                    OK
+[ml-parity] plain number not scored                                    OK
+[ml-parity] word value is scored                                       OK
+[ml-parity] UUID request id below strict threshold                     OK
+[ml-parity] ISO-8601 timestamp below strict threshold                  OK
+[ml-parity] compass words below strict threshold                       OK
+[ml-parity] device name bench-07 below standard threshold              OK
+[ml-parity] host name ecu-front-2 below standard threshold             OK
+[ml-parity] 40-char random token at/above standard threshold           OK
+[ml-parity] invented prefixed key at/above standard threshold          OK
+[ml-parity] SUMMARY model="logreg-v1 (33 features)" samples=10000 scored=9293 agree@0.30=100.00% agree@0.50=100.00% max_dp=0 ns_per_call median=631 p99=7353 mean=1024 (timer 11 ns, 50000 calls) PASS

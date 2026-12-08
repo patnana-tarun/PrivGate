@@ -1,0 +1,425 @@
+{
+ "dataset": "Samsung CredData (labelled single-line values, T/F)",
+ "partial": true,
+ "repos_requested": 40,
+ "repos_fetched": 31,
+ "repos_in_dataset": 330,
+ "values": 6970,
+ "positives": 4250,
+ "missing_files": 0,
+ "skipped_rows": 27,
+ "model": "logreg-v1 (33 features)",
+ "note": "out-of-domain (source code, not network payloads); evaluation only; values never stored or trained on",
+ "with_guessed_key": [
+  {
+   "threshold": 0.3,
+   "tp": 1874,
+   "fp": 426,
+   "fn": 2376,
+   "tn": 2294,
+   "precision": 0.8148,
+   "recall": 0.4409,
+   "fpr": 0.1566
+  },
+  {
+   "threshold": 0.5,
+   "tp": 1723,
+   "fp": 410,
+   "fn": 2527,
+   "tn": 2310,
+   "precision": 0.8078,
+   "recall": 0.4054,
+   "fpr": 0.1507
+  }
+ ],
+ "value_only_no_key": [
+  {
+   "threshold": 0.3,
+   "tp": 1874,
+   "fp": 432,
+   "fn": 2376,
+   "tn": 2288,
+   "precision": 0.8127,
+   "recall": 0.4409,
+   "fpr": 0.1588
+  },
+  {
+   "threshold": 0.5,
+   "tp": 1728,
+   "fp": 410,
+   "fn": 2522,
+   "tn": 2310,
+   "precision": 0.8082,
+   "recall": 0.4066,
+   "fpr": 0.1507
+  }
+ ],
+ "without_uuid_category": [
+  {
+   "threshold": 0.3,
+   "tp": 1874,
+   "fp": 426,
+   "fn": 1215,
+   "tn": 2204,
+   "precision": 0.8148,
+   "recall": 0.6067,
+   "fpr": 0.162
+  },
+  {
+   "threshold": 0.5,
+   "tp": 1723,
+   "fp": 410,
+   "fn": 1366,
+   "tn": 2220,
+   "precision": 0.8078,
+   "recall": 0.5578,
+   "fpr": 0.1559
+  }
+ ],
+ "prefilter_passed_only": [
+  {
+   "threshold": 0.3,
+   "tp": 1874,
+   "fp": 426,
+   "fn": 2008,
+   "tn": 1378,
+   "precision": 0.8148,
+   "recall": 0.4827,
+   "fpr": 0.2361
+  },
+  {
+   "threshold": 0.5,
+   "tp": 1723,
+   "fp": 410,
+   "fn": 2159,
+   "tn": 1394,
+   "precision": 0.8078,
+   "recall": 0.4438,
+   "fpr": 0.2273
+  }
+ ],
+ "by_category_at_0.50": {
+  "API": {
+   "threshold": 0.5,
+   "tp": 0,
+   "fp": 26,
+   "fn": 0,
+   "tn": 130,
+   "precision": 0.0,
+   "recall": null,
+   "fpr": 0.1667
+  },
+  "API:Key": {
+   "threshold": 0.5,
+   "tp": 26,
+   "fp": 0,
+   "fn": 3,
+   "tn": 14,
+   "precision": 1.0,
+   "recall": 0.8966,
+   "fpr": 0.0
+  },
+  "API:Token": {
+   "threshold": 0.5,
+   "tp": 80,
+   "fp": 0,
+   "fn": 5,
+   "tn": 8,
+   "precision": 1.0,
+   "recall": 0.9412,
+   "fpr": 0.0
+  },
+  "AWS Client ID": {
+   "threshold": 0.5,
+   "tp": 18,
+   "fp": 0,
+   "fn": 79,
+   "tn": 0,
+   "precision": 1.0,
+   "recall": 0.1856,
+   "fpr": null
+  },
+  "AWS Multi": {
+   "threshold": 0.5,
+   "tp": 0,
+   "fp": 49,
+   "fn": 0,
+   "tn": 6,
+   "precision": 0.0,
+   "recall": null,
+   "fpr": 0.8909
+  },
+  "AWS S3 Bucket": {
+   "threshold": 0.5,
+   "tp": 0,
+   "fp": 0,
+   "fn": 66,
+   "tn": 0,
+   "precision": null,
+   "recall": 0.0,
+   "fpr": null
+  },
+  "Auth": {
+   "threshold": 0.5,
+   "tp": 57,
+   "fp": 38,
+   "fn": 47,
+   "tn": 358,
+   "precision": 0.6,
+   "recall": 0.5481,
+   "fpr": 0.096
+  },
+  "Auth:Basic Authorization": {
+   "threshold": 0.5,
+   "tp": 41,
+   "fp": 0,
+   "fn": 0,
+   "tn": 1,
+   "precision": 1.0,
+   "recall": 1.0,
+   "fpr": 0.0
+  },
+  "Auth:Bearer Authorization": {
+   "threshold": 0.5,
+   "tp": 72,
+   "fp": 0,
+   "fn": 1,
+   "tn": 0,
+   "precision": 1.0,
+   "recall": 0.9863,
+   "fpr": null
+  },
+  "Auth:Key": {
+   "threshold": 0.5,
+   "tp": 27,
+   "fp": 0,
+   "fn": 3,
+   "tn": 2,
+   "precision": 1.0,
+   "recall": 0.9,
+   "fpr": 0.0
+  },
+  "Auth:Token": {
+   "threshold": 0.5,
+   "tp": 28,
+   "fp": 5,
+   "fn": 15,
+   "tn": 0,
+   "precision": 0.8485,
+   "recall": 0.6512,
+   "fpr": 1.0
+  },
+  "Basic Authorization": {
+   "threshold": 0.5,
+   "tp": 28,
+   "fp": 0,
+   "fn": 0,
+   "tn": 536,
+   "precision": 1.0,
+   "recall": 1.0,
+   "fpr": 0.0
+  },
+  "Bearer Authorization": {
+   "threshold": 0.5,
+   "tp": 74,
+   "fp": 0,
+   "fn": 0,
+   "tn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "fpr": null
+  },
+  "CMD Password": {
+   "threshold": 0.5,
+   "tp": 5,
+   "fp": 4,
+   "fn": 12,
+   "tn": 18,
+   "precision": 0.5556,
+   "recall": 0.2941,
+   "fpr": 0.1818
+  },
+  "Credential": {
+   "threshold": 0.5,
+   "tp": 7,
+   "fp": 2,
+   "fn": 57,
+   "tn": 67,
+   "precision": 0.7778,
+   "recall": 0.1094,
+   "fpr": 0.029
+  },
+  "Firebase Domain": {
+   "threshold": 0.5,
+   "tp": 0,
+   "fp": 0,
+   "fn": 32,
+   "tn": 0,
+   "precision": null,
+   "recall": 0.0,
+   "fpr": null
+  },
+  "JSON Web Token": {
+   "threshold": 0.5,
+   "tp": 41,
+   "fp": 5,
+   "fn": 0,
+   "tn": 0,
+   "precision": 0.8913,
+   "recall": 1.0,
+   "fpr": 1.0
+  },
+  "Key": {
+   "threshold": 0.5,
+   "tp": 117,
+   "fp": 136,
+   "fn": 6,
+   "tn": 521,
+   "precision": 0.4625,
+   "recall": 0.9512,
+   "fpr": 0.207
+  },
+  "Key:Secret": {
+   "threshold": 0.5,
+   "tp": 46,
+   "fp": 0,
+   "fn": 2,
+   "tn": 0,
+   "precision": 1.0,
+   "recall": 0.9583,
+   "fpr": null
+  },
+  "NKEY Seed": {
+   "threshold": 0.5,
+   "tp": 58,
+   "fp": 0,
+   "fn": 0,
+   "tn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "fpr": null
+  },
+  "NTLM Token:Bearer Authorization:Auth": {
+   "threshold": 0.5,
+   "tp": 99,
+   "fp": 0,
+   "fn": 0,
+   "tn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "fpr": null
+  },
+  "Nonce": {
+   "threshold": 0.5,
+   "tp": 117,
+   "fp": 1,
+   "fn": 2,
+   "tn": 34,
+   "precision": 0.9915,
+   "recall": 0.9832,
+   "fpr": 0.0286
+  },
+  "PASERK Keys": {
+   "threshold": 0.5,
+   "tp": 72,
+   "fp": 3,
+   "fn": 0,
+   "tn": 5,
+   "precision": 0.96,
+   "recall": 1.0,
+   "fpr": 0.375
+  },
+  "PASETO Token:Token": {
+   "threshold": 0.5,
+   "tp": 61,
+   "fp": 0,
+   "fn": 0,
+   "tn": 0,
+   "precision": 1.0,
+   "recall": 1.0,
+   "fpr": null
+  },
+  "Password": {
+   "threshold": 0.5,
+   "tp": 174,
+   "fp": 99,
+   "fn": 717,
+   "tn": 348,
+   "precision": 0.6374,
+   "recall": 0.1953,
+   "fpr": 0.2215
+  },
+  "Salt": {
+   "threshold": 0.5,
+   "tp": 35,
+   "fp": 2,
+   "fn": 1,
+   "tn": 2,
+   "precision": 0.9459,
+   "recall": 0.9722,
+   "fpr": 0.5
+  },
+  "Secret": {
+   "threshold": 0.5,
+   "tp": 47,
+   "fp": 1,
+   "fn": 14,
+   "tn": 31,
+   "precision": 0.9792,
+   "recall": 0.7705,
+   "fpr": 0.0312
+  },
+  "Tencent WeChat API App ID": {
+   "threshold": 0.5,
+   "tp": 0,
+   "fp": 0,
+   "fn": 43,
+   "tn": 0,
+   "precision": null,
+   "recall": 0.0,
+   "fpr": null
+  },
+  "Token": {
+   "threshold": 0.5,
+   "tp": 214,
+   "fp": 15,
+   "fn": 16,
+   "tn": 56,
+   "precision": 0.9345,
+   "recall": 0.9304,
+   "fpr": 0.2113
+  },
+  "Twilio Credentials": {
+   "threshold": 0.5,
+   "tp": 29,
+   "fp": 5,
+   "fn": 0,
+   "tn": 9,
+   "precision": 0.8529,
+   "recall": 1.0,
+   "fpr": 0.3571
+  },
+  "URL Credentials": {
+   "threshold": 0.5,
+   "tp": 9,
+   "fp": 5,
+   "fn": 103,
+   "tn": 31,
+   "precision": 0.6429,
+   "recall": 0.0804,
+   "fpr": 0.1389
+  },
+  "UUID": {
+   "threshold": 0.5,
+   "tp": 0,
+   "fp": 0,
+   "fn": 1135,
+   "tn": 64,
+   "precision": null,
+   "recall": 0.0,
+   "fpr": 0.0
+  }
+ },
+ "seconds": 0.9,
+ "command": "tools/ml/eval_public.py --repos 40 --jobs 10 --timeout 120"
+}
