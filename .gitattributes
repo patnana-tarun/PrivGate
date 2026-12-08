@@ -1,0 +1,16 @@
+# Shell scripts and sources must keep Unix line endings: a script checked out
+# on Windows with CRLF fails under QNX sh ("not found" / "syntax error").
+* text=auto eol=lf
+*.sh  text eol=lf
+*.py  text eol=lf
+*.c   text eol=lf
+*.h   text eol=lf
+*.mk  text eol=lf
+Makefile text eol=lf
+
+# Binary data
+*.pcap   binary
+*.png    binary
+*.jpg    binary
+*.gif    binary
+*.mp4    binary
