@@ -21,7 +21,7 @@
 #
 # Settings (environment):
 #   DURATION=300 REPEATS=3 SCENARIOS="A B C D" OUT=results/latency
-#   PRIVGW=build/privgw  PRIVGW_ARGS="-i genet0 -o /tmp/privgw_out -q"
+#   PRIVGW=build/privgw  PRIVGW_ARGS="-i IFNAME -o /tmp/privgw_out -q"
 #   CPU_HOG=build/cpu_hog HOG_THREADS=1 (0 = one per CPU: D then starves
 #   io-sock and privgw completely) HOG_DUTY=100
 #   DEV=/dev/privgw (QNX) or /tmp/privgw (Linux state dir)
@@ -43,7 +43,7 @@ HOG_DUTY=${HOG_DUTY:-100}
 LAT_COL=${LAT_COL:-0}
 if [ "$OS" = "QNX" ]; then
     DEV=${DEV:-/dev/privgw}
-    PRIVGW_ARGS=${PRIVGW_ARGS:-"-i genet0 -o /tmp/privgw_out -q"}
+    PRIVGW_ARGS=${PRIVGW_ARGS:-"-i $(sh "$(dirname "$0")/pi/detect_if.sh" || echo genet0) -o /tmp/privgw_out -q"}
 else
     DEV=${DEV:-/tmp/privgw}
     PRIVGW_ARGS=${PRIVGW_ARGS:-"-i eth0 -o /tmp/privgw_out -q"}

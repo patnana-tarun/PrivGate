@@ -16,7 +16,7 @@
 #
 # Settings (environment):
 #   SUP=build/privgw-sup PRIVGW=build/privgw
-#   PRIVGW_ARGS="-i genet0 -o /data/privgw -q"   SUP_ARGS=""
+#   PRIVGW_ARGS="-i IFNAME -o /data/privgw -q"   SUP_ARGS=""
 #   KILLS=10 STOPS=10 SETTLE=3 (s between faults) RECOVERY_MAX_MS=2000
 #   OUT=results/fault  DEV=/dev/privgw (QNX) or /tmp/privgw (Linux)
 #   FLOOD_CMD="..."  FLOOD_SEC=30   command that floods privgw's ring, e.g.
@@ -26,7 +26,7 @@
 # Disk-full test (manual, documented here):
 #   QNX:   devb-ram ram capacity=4096 &   (2 MB RAM disk, 512-byte blocks)
 #          mkqnx6fs -q /dev/hd1t77 && mount -t qnx6 /dev/hd1t77 /tmp/small
-#          PRIVGW_ARGS="-i genet0 -o /tmp/small -s 256K -k 100" sh tools/at6_fault_test.sh
+#          PRIVGW_ARGS="-i IFNAME -o /tmp/small -s 256K -k 100" sh tools/at6_fault_test.sh
 #   Linux: sudo mount -t tmpfs -o size=2M tmpfs /mnt/small; PRIVGW_ARGS="... -o /mnt/small"
 #   Expect: privgw keeps running when writes fail (ENOSPC counted, no crash
 #   loop), no .pcap.part left with raw data, check_leaks.py finds 0 canaries.
@@ -44,7 +44,7 @@ OUT=${OUT:-results/fault}
 FLOOD_SEC=${FLOOD_SEC:-30}
 if [ "$OS" = "QNX" ]; then
     DEV=${DEV:-/dev/privgw}
-    PRIVGW_ARGS=${PRIVGW_ARGS-"-i genet0 -o /data/privgw -q"}
+    PRIVGW_ARGS=${PRIVGW_ARGS-"-i $(sh "$(dirname "$0")/pi/detect_if.sh" || echo genet0) -o /data/privgw -q"}
 else
     DEV=${DEV:-/tmp/privgw}
     PRIVGW_ARGS=${PRIVGW_ARGS-"-i eth0 -o /tmp/privgw_out -q"}
