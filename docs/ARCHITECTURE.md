@@ -118,7 +118,7 @@ Source: `common/pg_policy.c`. Thresholds trade recall for false positives; the m
 | Resource manager instead of a socket | `/dev/privgw/*` files | `cat`, `tcpdump -r`, `echo strict >` work with no client library | QNX-specific, so Linux uses a mirror directory |
 | Model: logistic regression, 33 features, exported to C | Linear | Held-out families favoured it over depth-2 polynomial and a small MLP; 631 ns median per call on the laptop; no runtime library | Weaker on short or wordy passwords |
 | Rules first, model for the rest | Model sees only values the rules did not mask | Known keys are handled exactly; the model covers unknown ones | Model false positives mask harmless values (same length) |
-| Continuation across TCP segments | 1024-slot flow table, in-order segments | Catches a secret cut at a segment boundary (883 split positions tested) | No full reassembly; gaps reset the state |
+| Continuation across TCP segments | 1024-slot flow table, in-order segments | Catches a secret cut at a segment boundary (1,340 split positions tested) | No full reassembly; gaps reset the state |
 | Priorities as options | `--prio-*`, 1 to 63 | The latency experiment (AT-5) needs to change them | None |
 
 ## 8. Heartbeat and restart timing

@@ -10,7 +10,7 @@ Vehicle test benches log CAN, MQTT, HTTP and UDP traffic for weeks. The same fil
 
 ## What it does
 
-PrivGate taps a bench network on a Raspberry Pi running QNX 8.0. It captures frames live, masks personal data (passwords, tokens, e-mail, phone, cards, driver ids, VIN serials, GPS precision) and writes only masked frames to rolling pcap files that Wireshark opens. Speeds, temperatures and fault codes stay readable. A 33-feature on-device model also masks secret-looking values under keys it has never seen. Three policies (lenient, standard, strict) switch live with `echo strict > /dev/privgw/policy` or a dashboard button. Anything it cannot inspect is wiped, never passed through. If the gateway crashes or hangs, a supervisor restarts it.
+PrivGate taps a bench network on a Raspberry Pi 5 running QNX 8.0. It captures frames live, masks personal data (passwords, tokens, e-mail, phone, cards, driver ids, VIN serials, GPS precision) and writes only masked frames to rolling pcap files that Wireshark opens. Speeds, temperatures and fault codes stay readable. A 33-feature on-device model also masks secret-looking values under keys it has never seen. Three policies (lenient, standard, strict) switch live with `echo strict > /dev/privgw/policy` or a dashboard button. Anything it cannot inspect is wiped, never passed through. If the gateway crashes or hangs, a supervisor restarts it.
 
 ## How we built it
 
@@ -31,9 +31,9 @@ Four parts: `privgw` (capture, ring of 1024 slots, L2/L3/L4 threads at priority 
 
 All measured on an x86 laptop in replay mode. **Raspberry Pi numbers are pending.**
 
-- End-to-end canary leak check: 0 of 14,316 injected fake secrets leaked and 0 of 25 decoy values changed, across 4 canary datasets × 3 policies (laptop replay, `make host-test-e2e`). Our own test first found 336 leaks at the standard policy; every one became a regression test and was fixed.
+- End-to-end canary leak check: 0 of 32,993 injected fake-secret checks leaked and 0 of 68 decoy checks changed, across 4 canary datasets × 3 policies (laptop replay, `make host-test-e2e`). Our own test first found 336 leaks at the standard policy; every one became a regression test and was fixed.
 - Stream tests: 55 of 55 pass, also clean under TSan and ASan/UBSan.
-- Rules engine: 883 split positions (a secret cut across two TCP segments), 200,000 fuzz iterations, plus 2 million under ASan.
+- Rules engine: 1,340 split positions (a secret cut across two TCP segments), 200,000 fuzz iterations, plus 2 million under ASan.
 - Supervisor: 10 `kill -9` and 10 `kill -STOP`, all recovered; max downtime about 200 ms (default backoff).
 - Throughput: about 150,000 frames in 0.7 s, 13 MB RSS.
 - Model: 631 ns per call; C and Python agree on 10,000 of 10,000 samples; on held-out secret families, recall 0.928 and false-positive rate 0.061 at threshold 0.50.

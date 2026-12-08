@@ -11,6 +11,18 @@ The Pi and the laptop are joined by **one Ethernet cable**, with fixed addresses
 
 **You need:** Raspberry Pi 4 (2, 4 or 8 GB), microSD card **16 GB or larger** (the image is about 12.5 GB), card reader, official 5.1 V / 3 A USB-C supply, Ethernet cable. A micro-HDMI cable, monitor and USB keyboard help a lot on the first boot.
 
+> **🍓 Using a Raspberry Pi 5? Read this first.** These steps were written for the Pi 4. The differences:
+>
+> | | Pi 4 | Pi 5 |
+> | --- | --- | --- |
+> | Image | `rpi4.img` from the SDP | QNX Software Center → install `com.qnx.qnx800.quickstart.rpi5` → `qnx_sdp8.0_rpi5_quickstart_<date>.img`. In Imager pick **Device: Raspberry Pi 5** |
+> | Power | 5.1 V / 3 A | **5.1 V / 5 A (27 W)** official supply; with less, USB and Ethernet can brown out under load |
+> | Ethernet driver / name | `devs-genet` → `genet0` | `devs-cgem` (Cadence GEM, on the RP1 chip) → **probably `cgem0`**. Not confirmed in the docs: run `ifconfig -l` and use what it prints |
+> | `/boot/network` | `IP_ADDR=` | The Quick Start docs show `IP=`. **Open the file on your card and keep the key names it already uses**, only change the value |
+> | Temperature | | `cat /dev/thermal` (write it down for every measured run); fan control utility `fan-rpi5` |
+>
+> Every script in `tools/pi/` finds the interface by itself (`sh tools/pi/detect_if.sh`), so `genet0` vs `cgem0` only matters when you type commands by hand. Below, **`IFNAME`** means your interface name.
+
 ---
 
 ## 💿 Step 1 · Flash QNX onto the SD card
@@ -59,7 +71,7 @@ GUI instead: **Settings → Network → Wired → ⚙️ → IPv4 → Manual**, 
 1. Put the card in the Pi. Connect the Ethernet cable. Connect HDMI (the port next to USB-C) and a keyboard if you have them.
 2. Plug in power. The red LED lights. The first boot takes 1–2 minutes.
 3. On the monitor, log in as `qnxuser` / `qnxuser` (`root` / `root` also exists).
-4. Run `ifconfig genet0`. It must show `inet 10.0.0.1`.
+4. Run `ifconfig -l` to see the interface names (Pi 4: `genet0`, Pi 5: probably `cgem0`), then `ifconfig IFNAME`. It must show `inet 10.0.0.1`.
 
 ## 🔗 Step 5 · Test the link from the laptop
 
@@ -69,13 +81,13 @@ ssh qnxuser@10.0.0.1                # type "yes" the first time; password qnxuse
 cat /boot/network                   # on the Pi: must say IP_ADDR=10.0.0.1
 exit
 ```
-If `ssh` complains about a MAC / algorithm mismatch: `ssh -m hmac-sha2-256 qnxuser@10.0.0.1`.
+If `ssh` complains about a MAC / algorithm mismatch: `ssh -m hmac-sha2-256 qnxuser@10.0.0.1` (for scp: `scp -o MACs=hmac-sha2-256 ...`).
 
 ## 🩹 Step 6 · If the Pi did not take 10.0.0.1
 
 The Pi applies the `network` file at boot. To fix it **for this boot only**, on the Pi as root:
 ```sh
-ifconfig genet0 10.0.0.1/24
+ifconfig IFNAME 10.0.0.1/24            # IFNAME = genet0 (Pi 4) or cgem0 (Pi 5), see ifconfig -l
 ```
 To fix it **for good**, over SSH (or on the Pi's keyboard):
 ```sh

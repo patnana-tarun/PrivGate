@@ -109,6 +109,8 @@ Work top to bottom and tick each box. Every step says **where** you type it:
 
 On the Pi you keep the same layout as the repo (`build/` for programs, `tools/` for scripts), because the test scripts look for `build/privgw`, `build/privgw-sup` and `build/cpu_hog`.
 
+> ⚡ **Fast path (recommended):** 💻 `sh tools/pi/deploy.sh` builds with `make` and copies everything (binaries, dashboard, scripts with Unix line endings, the QNX ssh MAC option) to `qnxuser@10.0.0.1:~/privgw`. Then 🍓 as root: `cd /data/home/qnxuser/privgw && PI_MODEL="Raspberry Pi 5 8GB" sh tools/pi/pi_check.sh`. It checks root, binaries, `/dev/bpf`, the interface name (Pi 5: probably `cgem0`), the laptop link, disk space and temperature, and writes `results/env.txt` for the evidence pack. Fix every `FAIL` before going on. Steps 4.1–4.3 below are the manual way.
+
 - [ ] **4.1 Make the folders on the Pi.** 💻
   ```sh
   ssh qnxuser@10.0.0.1 'mkdir -p ~/privgw/build ~/privgw/tools ~/privgw/out ~/privgw/results'
@@ -155,6 +157,8 @@ You will use **3 terminals**: two `ssh` sessions to the Pi and one on the laptop
   ❌ Leaks? Save `run1.jsonl` and the pcap and share them: each leak becomes a new test case (never hide it).
 
 ## Part 6 · The full demo with dashboard and supervisor (Gate G2) 🍓💻🌐
+
+> ⚡ **One command (recommended, also for the video):** 🍓 as root `sh tools/pi/demo_up.sh` starts `bench_sink`, `privgw-sup` → `privgw` (live capture on the detected interface) and `privgw-web`, waits for `/dev/privgw/stats` and prints the laptop command and the kill-test command. `POLICY=strict` or `IFACE=cgem0` override the defaults. Stop everything with `sh tools/pi/demo_down.sh` (the clean `.pcap` files are closed properly). Logs and the restart CSV are in `results/run/`. Steps 6.1–6.3 below are the manual way.
 
 - [ ] **6.1 Terminal A (Pi):** `build/bench_sink -s 10` (as before).
 - [ ] **6.2 Terminal B (Pi, root):** start the gateway **under the supervisor**:

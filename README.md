@@ -20,7 +20,7 @@ PrivGate sits on a vehicle test-bench network as a passive tap. It captures Ethe
 
 | Result | Value | Where measured |
 | --- | --- | --- |
-| Leaked canaries (fake secrets) in stored files, end to end, all policies | **0** of 14,316 canaries leaked; **0** of 25 decoys changed (4 datasets × 3 policies) | Laptop replay, `make host-test-e2e`; Pi run pending (AT-3) |
+| Leaked canaries (fake secrets) in stored files, end to end, all policies | **0** of 32,993 canary checks leaked; **0** of 68 decoy checks changed (4 datasets × 3 policies) | Laptop replay, `make host-test-e2e`; Pi run pending (AT-3) |
 | Stream pipeline tests | 55 / 55 pass, also clean under ThreadSanitizer and ASan/UBSan | Laptop |
 | Supervisor recovery | 10x `kill -9` and 10x `kill -STOP`, every one recovered; max downtime about 200 ms with the default 200 ms backoff | Laptop (Linux build of the supervisor) |
 | Replay throughput | about 150,000 frames in 0.7 s, 13 MB RSS | Laptop |
@@ -71,14 +71,21 @@ Compare with the input: `wireshark tests/datasets/secrets.pcap`. Run the whole t
 Needs the QNX SDP 8.0 (free non-commercial licence), a Pi 4 or Pi 5 with the QNX Quick Start Target Image, and one Ethernet cable.
 
 ```sh
-source ~/qnx800/qnxsdp-env.sh     # puts qcc on the PATH
-make                              # cross-compiles privgw, privgw-sup, privgw-web, bench_sink, cpu_hog for aarch64
-# on the Pi, as root:
-build/privgw-sup -- build/privgw -i genet0 -o ./out -s 8M -k 10 --policy standard
+source ~/qnx800/qnxsdp-env.sh     # puts qcc (QNX SDP 8.0) on the PATH
+sh tools/pi/deploy.sh             # make (qcc -Vgcc_ntoaarch64le) + copy to qnxuser@10.0.0.1:~/privgw
+# on the Pi, as root (su):
+sh tools/pi/pi_check.sh           # preflight: root, /dev/bpf, interface, link, disk, temperature
+sh tools/pi/demo_up.sh            # bench_sink + privgw-sup -> privgw (live) + privgw-web on :8088
+```
+
+What `demo_up.sh` runs, by hand:
+
+```sh
+build/privgw-sup -- build/privgw -i cgem0 -o ./out -s 8M -k 10 --policy standard
 build/privgw-web -p 8088 -b 10.0.0.1 --dev /dev/privgw --raw-url http://10.0.0.2:8090/raw
 ```
 
-`genet0` is the Pi 4 interface; on a Pi 5 use the name `ifconfig` shows. Every step, including flashing the card, addresses and the fake fleet on the laptop: [docs/TEAM_TODO.md](docs/TEAM_TODO.md).
+Interface names: Pi 5 `cgem0` (Cadence GEM driver; check with `ifconfig -l`), Pi 4 `genet0`. The scripts detect it themselves. Every step, including flashing the card, addresses and the fake fleet on the laptop: [docs/TEAM_TODO.md](docs/TEAM_TODO.md).
 
 ### QEMU
 
@@ -88,9 +95,9 @@ The QNX Quick Start Target Image for QEMU should allow the replay tests without 
 
 CI on every push runs `make host-test`, `make sanitize-test` (ASan and UBSan) and `make tsan-test`, plus a short libFuzzer run of the rules engine. Test coverage, measured on the laptop:
 
-- Rules engine: 51 case tests, 883 split positions (a secret cut across two TCP segments at every offset), 200,000 fuzz iterations, plus one 2,000,000-iteration run under ASan.
+- Rules engine: 70 case tests (each under 3 policies), 1,340 split positions (a secret cut across two TCP segments at every offset), 200,000 fuzz iterations, plus one 2,000,000-iteration run under ASan.
 - Stream pipeline: 55 checks; supervisor: 10x `kill -9` and 10x `kill -STOP`; dashboard server: 38 checks.
-- End-to-end canary leak check: 0 of 14,316 injected fake secrets leaked and 0 of 25 decoy values changed, across 4 canary datasets × 3 policies (laptop replay, `make host-test-e2e`).
+- End-to-end canary leak check: 0 of 32,993 injected fake-secret checks leaked and 0 of 68 decoy checks changed, across 4 canary datasets × 3 policies (laptop replay, `make host-test-e2e`).
 
 The eleven acceptance tests (AT-1 to AT-11), the failures we found and how we fixed them, and the test environment: [docs/VALIDATION.md](docs/VALIDATION.md). Model details, features, training data and known errors: [docs/ML_MODEL.md](docs/ML_MODEL.md).
 
@@ -132,6 +139,7 @@ Limits of v1.0:
 - Fail closed at segment boundaries: under `standard` and `strict`, a value under an unknown key that is cut by a TCP segment end is masked whole, even if it would have been harmless. Free-text e-mails, VINs and phone numbers cut by a boundary can leave a harmless fragment visible in one segment; the full value never appears. MQTT 5 is wiped (decode error), not parsed.
 - Pi results are pending; real-time behaviour will be reported as measured percentiles, not as a promise.
 - The dashboard and policy file are for a bench network only. Run it on the bench cable, not on a shared network.
+- A red-team round (48 attacks) left 10 known gaps, each written down with an example in [results/redteam.md](results/redteam.md): for example a whole object under a sensitive key, secrets in chunked bodies split across chunks, double URL encoding, and secrets written in plain sentences.
 - Everything is tested with synthetic data. Treat the masking as a risk-reduction layer, not as proof that a log contains no personal data.
 
 What's next:

@@ -4,13 +4,15 @@
 
 This page lists the eleven acceptance tests (AT-1 to AT-11), their status and only real numbers. A test marked **pending** has not been run; its row says where and how to run it. Nothing here was measured on the Raspberry Pi yet. The QNX-only code (`capture_bpf.c`, `resmgr_qnx.c`, `supervisor.c` pulse path, `heartbeat_client.c`) has not been compiled yet, because no QNX SDP is installed on the development laptop.
 
+**API check without the SDP (9 Dec 2026).** Every QNX call in those files was compared with the QNX 8.0 library reference, then the files were compiled with `gcc -Wall -Wextra` against stub headers that declare the documented QNX 8.0 signatures. This is a check of API shape, **not** a `qcc` build. It found and fixed two misuses: `iofunc_read_verify()` / `iofunc_write_verify()` were passed the extended OCB instead of `&ocb->hdr` (`resmgr_qnx.c`), and the supervisor called `TimerTimeout()` with a zero timeout where the documented non-blocking form is a NULL timeout (`supervisor.c`). The first real `qcc` build on the Pi stays the deciding test.
+
 ## Status at a glance
 
 | ID | Test | Status | Numbers (laptop unless stated) |
 | --- | --- | --- | --- |
 | AT-1 | Replay all repo pcaps through the stream pipeline | **Partly done.** Linux: pass. QNX: pending. MQTTset: planned, not used | `make host-test-stream`: 55 passed, 0 failed; also clean under TSan and ASan/UBSan. Replay: about 150,000 frames in 0.7 s, 13 MB RSS |
 | AT-2 | Live capture on the Pi, 10,000 numbered packets | pending (run on the Pi, see TEAM_TODO Part 7) | none yet |
-| AT-3 | Canaries: every rule, every split position, 0 found in stored files | **Pass (laptop replay); Pi run pending** | rules engine: 883 split positions pass in the unit test. End to end: 0 of 14,316 canaries leaked, 0 of 25 decoys changed, 4 datasets × 3 policies (table below) |
+| AT-3 | Canaries: every rule, every split position, 0 found in stored files | **Pass (laptop replay); Pi run pending** | rules engine: 1,340 split positions pass in the unit test. End to end: 0 of 32,993 canary checks leaked, 0 of 68 decoy checks changed, 4 datasets × 3 policies (table below) |
 | AT-4 | Decoys unchanged | Pass in every end-to-end run so far | 0 decoys changed in all 12 end-to-end runs of the last `make host-test` (6 of the runs contain decoys, 4 to 18 each) |
 | AT-5 | Latency under CPU load (scenarios A to D) | pending (run on the Pi, see TEAM_TODO Part 7) | none yet |
 | AT-6 | Fault injection: 10x `kill -9`, 10x `kill -STOP` | **Linux build: pass. QNX pulse path: pending** (run on the Pi, see TEAM_TODO Part 7) | 20 of 20 recovered; max downtime 202 ms with the default 200 ms backoff (about 203 ms in an earlier run). Ring flood and disk full: pending on the Pi |
@@ -18,7 +20,7 @@ This page lists the eleven acceptance tests (AT-1 to AT-11), their status and on
 | AT-8 | Resource manager: `cat`, `tcpdump -r`, policy change, non-root write refused | pending (run on the Pi, see TEAM_TODO Part 7) | dashboard server (reads the same files through a mirror folder): 38 checks pass on the laptop |
 | AT-9 | Soak, 2 hours at demo rate | pending (run on the Pi, see TEAM_TODO Part 7) | none yet |
 | AT-10 | Fresh-eyes build by someone outside the team | pending (needs a person) | none yet |
-| AT-11 | Red team, 1 hour per person | pending (needs people) | score before and after fixes will be published here |
+| AT-11 | Red team, 1 hour per person | **Round 1 done (automated review, 9 Dec)**; human round pending | 48 attacks on the rules engine + model (standard policy): **22 of 48 masked before, 38 of 48 after**; 16 leak classes fixed with regression tests, 10 documented as limits. Full list: [results/redteam.md](../results/redteam.md). Team members and volunteers still get their hour |
 
 ## What `make host-test` reports today
 
@@ -43,15 +45,15 @@ End-to-end detail, before and after the leak fix (canaries are fake secrets that
 | lenient | canary_ai | 12 | 0 | 0 | 0 of 7 | OK |
 | lenient | canary_decoys | 72 | 0 | 0 | 0 of 18 | OK |
 | lenient | canary_mqtt | 6,496 | 52 | 0 | 0 | OK |
-| lenient | canary_splits | 1,027 | 12 | 0 | 0 | OK |
+| lenient | canary_splits | 1,187 | 12 | 0 | 0 | OK |
 | standard | canary_ai | 129 | 39 | 0 | 0 of 7 | OK |
 | standard | canary_decoys | 78 | 0 | 0 | 0 of 18 | OK |
 | standard | canary_mqtt | 9,208 | 207 | 0 | 0 | OK |
-| standard | canary_splits | 1,175 | 90 | 0 | 0 | OK |
+| standard | canary_splits | 1,335 | 90 | 0 | 0 | OK |
 | strict | canary_ai | 137 | 39 | 0 | 0 of 4 | OK |
 | strict | canary_decoys | 88 | 0 | 0 | 0 of 14 | OK |
 | strict | canary_mqtt | 12,824 | 264 | 0 | 0 | OK |
-| strict | canary_splits | 1,267 | 90 | 0 | 0 | OK |
+| strict | canary_splits | 1,427 | 90 | 0 | 0 | OK |
 
 The "before" column was measured while the leak fix was in progress. After the fix (`make host-test-e2e`, also under ASan/UBSan via `make sanitize-test`): **0 leaks and 0 changed decoys in all 12 runs.**
 
@@ -86,7 +88,7 @@ Every failure below was found by our own tests or by review, then turned into a 
 | Compiler | gcc 13.3.0 (Ubuntu 13.3.0-6ubuntu2~24.04.1), `-std=gnu11 -O2` |
 | Python | 3.12.3 |
 | Mode | pcap replay (no root, no real-time priorities: `privgw` prints a warning and continues with normal scheduling) |
-| Target hardware | Raspberry Pi 4 or 5 with QNX 8.0: **pending**; model, image version and temperature will be recorded with each Pi run |
+| Target hardware | Raspberry Pi 5 with QNX 8.0 (Quick Start Target Image): **pending**; `sh tools/pi/pi_check.sh` writes `results/env.txt`; model, image version and temperature will be recorded with each Pi run |
 
 ## How to reproduce
 
