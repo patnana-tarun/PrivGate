@@ -450,9 +450,10 @@ static void platform_wait(sup_t *s, const sup_opts_t *opts, int timeout_ms)
 static void platform_before_spawn(sup_t *s, const sup_opts_t *opts)
 {
     for (int count = 0; count < 1000; count++) {
-        uint64_t zero = 0;
         struct _pulse pulse;
-        if (TimerTimeout(CLOCK_MONOTONIC, _NTO_TIMEOUT_RECEIVE, NULL, &zero, NULL) == -1) {
+        /* NULL ntime = documented immediate timeout: the next receive returns
+         * ETIMEDOUT instead of blocking (QNX 8.0 TimerTimeout()). */
+        if (TimerTimeout(CLOCK_MONOTONIC, _NTO_TIMEOUT_RECEIVE, NULL, NULL, NULL) == -1) {
             return;
         }
         if (MsgReceivePulse(s->attach->chid, &pulse, sizeof(pulse), NULL) == -1) {

@@ -277,8 +277,9 @@ static int rm_read_clean(resmgr_context_t *ctp, struct privgw_ocb *ocb, size_t n
 
 static int rm_io_read(resmgr_context_t *ctp, io_read_t *msg, struct privgw_ocb *ocb)
 {
-    /* Checks the OCB was opened for reading (else EBADF). */
-    int status = iofunc_read_verify(ctp, msg, ocb, NULL);
+    /* Checks the OCB was opened for reading (else EBADF). The helper takes
+     * the plain iofunc_ocb_t*, i.e. our first member (QNX 8.0 lib ref). */
+    int status = iofunc_read_verify(ctp, msg, &ocb->hdr, NULL);
     if (status != EOK) {
         return status;
     }
@@ -307,7 +308,7 @@ static int rm_io_read(resmgr_context_t *ctp, io_read_t *msg, struct privgw_ocb *
 static int rm_io_write(resmgr_context_t *ctp, io_write_t *msg, struct privgw_ocb *ocb)
 {
     /* Checks the OCB was opened for writing (else EBADF). */
-    int status = iofunc_write_verify(ctp, msg, ocb, NULL);
+    int status = iofunc_write_verify(ctp, msg, &ocb->hdr, NULL);
     if (status != EOK) {
         return status;
     }
