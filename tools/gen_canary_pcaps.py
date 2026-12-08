@@ -410,6 +410,15 @@ def split_cases(f: Fake):
             f.b64(30), "ai", policy_min="standard"))),
         ("json AI x_ctx", json_body("x_ctx", lambda b: b.secret(
             f.hexs(40), "ai", policy_min="standard"))),
+        # red team 2026-12-09 (results/redteam.md)
+        ("json camelCase clientSecret", json_body("clientSecret", lambda b: b.secret(
+            f.token(24), "token"))),
+        ("json camelCase accessToken", json_body("accessToken", lambda b: b.secret(
+            f.token(28), "token"))),
+        ("query url-encoded pass%77ord=", query("pass%77ord", "password", f.password)),
+        ("json url userinfo password", json_body("broker_url", lambda b: b.add("mqtt://svc:")
+                                                 .secret(f.password(), "password")
+                                                 .add("@broker.local:1883"))),
     ]
 
 

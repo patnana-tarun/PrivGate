@@ -53,7 +53,9 @@ typedef struct {
 static const key_rule_t key_table[] = {
     { "password", R_PASSWORD }, { "passwd", R_PASSWORD }, { "pwd", R_PASSWORD },
     { "pass", R_PASSWORD }, { "passphrase", R_PASSWORD }, { "pin", R_PASSWORD },
-    { "passcode", R_PASSWORD },
+    { "passcode", R_PASSWORD }, { "pass_word", R_PASSWORD }, { "passwort", R_PASSWORD },
+    { "kennwort", R_PASSWORD },
+    { "iban", R_CARD }, { "account_number", R_CARD }, { "bank_account", R_CARD },
     { "token", R_TOKEN }, { "access_token", R_TOKEN }, { "refresh_token", R_TOKEN },
     { "id_token", R_TOKEN }, { "auth_token", R_TOKEN }, { "api_key", R_TOKEN },
     { "apikey", R_TOKEN }, { "secret", R_TOKEN }, { "client_secret", R_TOKEN },
@@ -80,12 +82,14 @@ static const key_rule_t key_table[] = {
     { "lat", R_GPS }, { "latitude", R_GPS }, { "lon", R_GPS }, { "lng", R_GPS },
     { "long", R_GPS }, { "longitude", R_GPS }, { "gps", R_GPS },
     { "position", R_GPS }, { "coords", R_GPS }, { "coordinates", R_GPS },
+    { "loc", R_GPS }, { "geo", R_GPS }, { "geolocation", R_GPS }, { "geo_location", R_GPS },
+    { "latlng", R_GPS }, { "latlon", R_GPS }, { "lat_lng", R_GPS }, { "lat_lon", R_GPS },
 };
 
 /* Key name endings ("db_password", "device_token", "contact_email"). */
 static const key_rule_t suffix_table[] = {
     { "_password", R_PASSWORD }, { "_passwd", R_PASSWORD }, { "_pwd", R_PASSWORD },
-    { "_passphrase", R_PASSWORD },
+    { "_passphrase", R_PASSWORD }, { "_pass", R_PASSWORD }, { "_iban", R_CARD },
     { "_token", R_TOKEN }, { "_secret", R_TOKEN }, { "_api_key", R_TOKEN },
     { "_apikey", R_TOKEN }, { "_access_key", R_TOKEN }, { "_secret_key", R_TOKEN },
     { "_private_key", R_TOKEN }, { "_session_id", R_TOKEN }, { "_sessionid", R_TOKEN },
@@ -109,9 +113,44 @@ static const char *const benign_headers[] = {
 };
 static const char *const benign_prefixes[] = { "accept_", "access_control_", "sec_", "if_" };
 
+/* Size of a normalized key buffer (camel case may add one '_' per char). */
+#define PG_NKEY_CAP (2u * PG_KEY_MAX + 1u)
+
+static int hex_val(uint8_t c)
+{
+    if (pg_is_digit(c)) {
+        return c - '0';
+    }
+    c |= 0x20;
+    return (c >= 'a' && c <= 'f') ? c - 'a' + 10 : -1;
+}
+
+/* Decode %XX (URL-encoded form key: "pass%77ord", "user%5Bpassword%5D")
+ * and \u00XX (JSON escape: "password") in a key. Returns the decoded
+ * length (<= key_len, at most cap). */
+static uint32_t decode_key(const uint8_t *key, uint32_t key_len, uint8_t *out, uint32_t cap)
+{
+    uint32_t o = 0;
+    for (uint32_t i = 0; i < key_len && o < cap; i++) {
+        uint8_t c = key[i];
+        if (c == '%' && i + 2 < key_len && hex_val(key[i + 1]) >= 0 && hex_val(key[i + 2]) >= 0) {
+            c = (uint8_t)(hex_val(key[i + 1]) * 16 + hex_val(key[i + 2]));
+            i += 2;
+        } else if (c == '\\' && i + 5 < key_len && key[i + 1] == 'u' && key[i + 2] == '0' &&
+                   key[i + 3] == '0' && hex_val(key[i + 4]) >= 0 && hex_val(key[i + 5]) >= 0) {
+            c = (uint8_t)(hex_val(key[i + 4]) * 16 + hex_val(key[i + 5]));
+            i += 5;
+        }
+        out[o++] = c;
+    }
+    return o;
+}
+
 /* Normalize the last component of a key (after '.', '[' or ']'):
- * lower case, '-' -> '_'. Returns its length, 0 if empty or too long. */
-static uint32_t norm_key(const uint8_t *key, uint32_t key_len, char *out)
+ * lower case, '-' -> '_'; camel: also '_' before an upper-case letter that
+ * follows a lower-case letter or digit ("accessToken" -> "access_token").
+ * out holds PG_NKEY_CAP bytes. Returns its length, 0 if empty or too long. */
+static uint32_t norm_key(const uint8_t *key, uint32_t key_len, char *out, int camel)
 {
     while (key_len > 0 && key[key_len - 1] == ']') {
         key_len--;
@@ -124,17 +163,22 @@ static uint32_t norm_key(const uint8_t *key, uint32_t key_len, char *out)
     if (len == 0 || len > PG_KEY_MAX) {
         return 0;
     }
+    uint32_t o = 0;
     for (uint32_t i = 0; i < len; i++) {
         uint8_t c = key[start + i];
         if (c >= 'A' && c <= 'Z') {
+            uint8_t prev = i > 0 ? key[start + i - 1] : 0;
+            if (camel && ((prev >= 'a' && prev <= 'z') || pg_is_digit(prev))) {
+                out[o++] = '_';
+            }
             c = (uint8_t)(c + 32);
         } else if (c == '-') {
             c = '_';
         }
-        out[i] = (char)c;
+        out[o++] = (char)c;
     }
-    out[len] = '\0';
-    return len;
+    out[o] = '\0';
+    return o;
 }
 
 static int lookup_rule(const char *nk, uint32_t len)
@@ -160,19 +204,30 @@ static int lookup_rule(const char *nk, uint32_t len)
     return R_NONE;
 }
 
-/* Rule for a key of a form pair or JSON member. */
+/* Rule for a key of a form pair or JSON member: escapes decoded, then the
+ * plain lower-case name, then its camel-case split ("clientSecret"). */
 static int classify_key(const uint8_t *key, uint32_t key_len)
 {
-    char nk[PG_KEY_MAX + 1];
-    uint32_t len = norm_key(key, key_len, nk);
-    return len ? lookup_rule(nk, len) : R_NONE;
+    uint8_t dk[4u * PG_KEY_MAX];
+    char nk[PG_NKEY_CAP];
+    if (key_len <= sizeof(dk)) {
+        key_len = decode_key(key, key_len, dk, (uint32_t)sizeof(dk));
+        key = dk;
+    }
+    uint32_t len = norm_key(key, key_len, nk, 0);
+    int rule = len ? lookup_rule(nk, len) : R_NONE;
+    if (rule == R_NONE) {
+        len = norm_key(key, key_len, nk, 1);
+        rule = len ? lookup_rule(nk, len) : R_NONE;
+    }
+    return rule;
 }
 
 /* Rule for an HTTP-style header name. */
 static int classify_header(const uint8_t *name, uint32_t name_len)
 {
-    char nk[PG_KEY_MAX + 1];
-    uint32_t len = norm_key(name, name_len, nk);
+    char nk[PG_NKEY_CAP];
+    uint32_t len = norm_key(name, name_len, nk, 0);
     if (len == 0) {
         return R_NONE;
     }
@@ -518,9 +573,10 @@ static uint32_t multipart_part(pg_scan_t *sc, uint32_t v, uint32_t ve)
     uint8_t *b = sc->b;
     uint32_t n = sc->n;
     for (uint32_t i = v; i + 6 <= ve; i++) {
-        if ((i == v || b[i - 1] == ' ' || b[i - 1] == ';') && memcmp(b + i, "name=\"", 6) == 0) {
-            uint32_t ns = i + 6, ne = ns;
-            while (ne < ve && b[ne] != '"') {
+        if ((i == v || b[i - 1] == ' ' || b[i - 1] == ';') && memcmp(b + i, "name=", 5) == 0) {
+            int quoted = b[i + 5] == '"';             /* name="password" / name=password */
+            uint32_t ns = i + 5 + (quoted ? 1u : 0u), ne = ns;
+            while (ne < ve && (quoted ? b[ne] != '"' : (b[ne] != ';' && !pg_is_ws(b[ne])))) {
                 ne++;
             }
             int rule = classify_key(b + ns, ne - ns);
@@ -605,9 +661,10 @@ static int header_line(pg_scan_t *sc, uint32_t i, uint32_t *next)
 
 /* --------------------------------------------------------------- JSON -- */
 /* End of a JSON string whose content starts at s: index of the closing
- * quote (escv: of the backslash of the closing \"), or n if it runs into
+ * quote qc (escv: of the backslash of the closing \"), or n if it runs into
  * the end; *esc = 1 if b[n-1] is a pending backslash. */
-static uint32_t jstr_end(const uint8_t *b, uint32_t s, uint32_t n, int escv, uint8_t *esc)
+static uint32_t jstr_end(const uint8_t *b, uint32_t s, uint32_t n, int escv, uint8_t qc,
+                         uint8_t *esc)
 {
     *esc = 0;
     for (uint32_t i = s; i < n; i++) {
@@ -616,25 +673,27 @@ static uint32_t jstr_end(const uint8_t *b, uint32_t s, uint32_t n, int escv, uin
                 *esc = 1;
                 return n;
             }
-            if (escv && b[i + 1] == '"') {
+            if (escv && b[i + 1] == qc) {
                 return i;
             }
             i++;
             continue;
         }
-        if (b[i] == '"') {
+        if (b[i] == qc) {
             return i;
         }
     }
     return n;
 }
 
-/* "key": value  (or \"key\": value inside a JSON string). */
+/* "key": value  (or \"key\": value inside a JSON string, or the
+ * single-quoted 'key': 'value' of JS / Python literals). */
 static int json_member(pg_scan_t *sc, uint32_t i, uint32_t *next)
 {
     uint8_t *b = sc->b;
     uint32_t n = sc->n, ks;
     int escv = 0;
+    uint8_t qc = b[i] == '\'' ? '\'' : '"';
     if (b[i] == '\\') {
         if (i + 1 >= n || b[i + 1] != '"') {
             return 0;
@@ -649,7 +708,8 @@ static int json_member(pg_scan_t *sc, uint32_t i, uint32_t *next)
     }
     uint32_t k = ks;
     while (k < n && k - ks <= PG_KEY_MAX &&
-           (is_key_char(b[k]) || b[k] == '$' || b[k] == '@')) {
+           (is_key_char(b[k]) || b[k] == '$' || b[k] == '@' ||
+            (!escv && b[k] == '\\' && k + 1 < n && b[k + 1] == 'u'))) {   /* w */
         k++;
     }
     if (k == ks || k >= n || k - ks > PG_KEY_MAX) {
@@ -662,7 +722,7 @@ static int json_member(pg_scan_t *sc, uint32_t i, uint32_t *next)
         }
         q = k + 2;
     } else {
-        if (b[k] != '"') {
+        if (b[k] != qc) {
             return 0;
         }
         q = k + 1;
@@ -683,19 +743,18 @@ static int json_member(pg_scan_t *sc, uint32_t i, uint32_t *next)
     }
     int rule = classify_key(b + ks, k - ks);
     uint8_t c = b[q];
-    int str = escv ? (c == '\\' && q + 1 < n && b[q + 1] == '"') : (c == '"');
+    int str = escv ? (c == '\\' && q + 1 < n && b[q + 1] == '"') : (c == qc);
+    uint8_t sterm = escv ? PG_TERM_JSTR_ESC : (qc == '\'' ? PG_TERM_SQUOTE : PG_TERM_JSTR);
     if (str) {
         uint32_t vs = q + (escv ? 2u : 1u);
         uint8_t esc;
-        uint32_t ve = jstr_end(b, vs, n, escv, &esc);
+        uint32_t ve = jstr_end(b, vs, n, escv, qc, &esc);
         int unterm = ve >= n;
         if (rule != R_NONE) {
-            apply_rule(sc, rule, vs, ve, 0, unterm,
-                       escv ? PG_TERM_JSTR_ESC : PG_TERM_JSTR, esc);
+            apply_rule(sc, rule, vs, ve, 0, unterm, sterm, esc);
             *next = unterm ? n : ve + (escv ? 2u : 1u);
         } else {
-            add_cand(sc, PG_CAND_VALUE, ks, k - ks, vs, ve,
-                     escv ? PG_TERM_JSTR_ESC : PG_TERM_JSTR, esc);
+            add_cand(sc, PG_CAND_VALUE, ks, k - ks, vs, ve, sterm, esc);
             *next = vs;                 /* scan inside: "q":"user=alice"      */
         }
     } else if (c == '-' || pg_is_digit(c)) {
@@ -726,6 +785,33 @@ static int json_member(pg_scan_t *sc, uint32_t i, uint32_t *next)
             j = ne;
         }
         pg_scan_field_done(sc, PG_MASK_GPS, q, flags);
+        *next = j > q ? j : q + 1;
+    } else if (c == '[' && rule != R_NONE && !escv) {
+        /* "password":["a","b"] / "pin":[1,2]: every scalar element */
+        uint32_t j = q + 1;
+        for (;;) {
+            while (j < n && (pg_is_ws(b[j]) || b[j] == ',')) {
+                j++;
+            }
+            if (j >= n) {
+                break;
+            }
+            if (b[j] == qc) {
+                uint8_t esc;
+                uint32_t ve = jstr_end(b, j + 1, n, 0, qc, &esc);
+                apply_rule(sc, rule, j + 1, ve, 0, ve >= n, sterm, esc);
+                j = ve >= n ? n : ve + 1;
+            } else if (b[j] == '-' || pg_is_digit(b[j])) {
+                uint32_t ne = j;
+                while (ne < n && is_num_char(b[ne])) {
+                    ne++;
+                }
+                apply_rule(sc, rule, j, ne, 1, ne >= n, PG_TERM_JNUM, 0);
+                j = ne;
+            } else {
+                break;
+            }
+        }
         *next = j > q ? j : q + 1;
     }
     return 1;
@@ -875,8 +961,8 @@ static int form_pair(pg_scan_t *sc, uint32_t i, uint32_t *next)
         return 0;
     }
     uint32_t k = i;
-    while (k < n && k - i <= PG_KEY_MAX && is_key_char(b[k])) {
-        k++;
+    while (k < n && k - i <= PG_KEY_MAX && (is_key_char(b[k]) || b[k] == '%')) {
+        k++;                                        /* '%': "pass%77ord="  */
     }
     if (k >= n || b[k] != '=' || k - i > PG_KEY_MAX) {
         return 0;
@@ -929,8 +1015,19 @@ static void pass_keys(pg_scan_t *sc)
         uint8_t c = b[i];
         uint32_t next = 0;
         int bol = i == 0 ? sc->bol0 : b[i - 1] == '\n';
+        if (bol && (c == ' ' || c == '\t')) {
+            /* indented "key: value" (YAML config, folded header line) */
+            uint32_t s = i;
+            while (s < sc->n && (b[s] == ' ' || b[s] == '\t')) {
+                s++;
+            }
+            if (s < sc->n && pg_is_alpha(b[s]) && header_line(sc, s, &next)) {
+                i = next > s ? next : s + 1;
+                continue;
+            }
+        }
         if ((bol && pg_is_alpha(c) && header_line(sc, i, &next)) ||
-            ((c == '"' || c == '\\') && json_member(sc, i, &next)) ||
+            ((c == '"' || c == '\\' || c == '\'') && json_member(sc, i, &next)) ||
             ((pg_is_alpha(c) || c == '_') && form_pair(sc, i, &next))) {
             i = next > i ? next : i + 1;
             continue;
@@ -966,9 +1063,9 @@ static void detect_email(pg_scan_t *sc)
         while (ls > 0 && is_email_local(b[ls - 1]) && !(at_len != 1 && b[ls - 1] == '+')) {
             ls--;
         }
-        if (ls == i) {
-            continue;
-        }
+        if (ls == i || (at_len == 0 && ls > 0 && (b[ls - 1] == '&' || b[ls - 1] == '?'))) {
+            continue;       /* "&pass%" cut: a URL-encoded key ("pass%77ord="), */
+        }                   /* not an e-mail; masking it would hide the key     */
         int ok = 0;
         if (at_len == 0) {
             for (uint32_t p = ls; p < i; p++) {
@@ -1192,6 +1289,13 @@ static int is_wmi_char(uint8_t c)
  * '*' (already masked by the previous segment) counts as a VIN char, and a
  * run of VIN characters cut by the segment end (open_end) is masked beyond
  * the kept maker code, so the part sent first never holds the VIN start. */
+/* Topic scans also accept a lower-case VIN ("fleet/1hgcm82633a004352/gps"),
+ * but then, as in free text, with >= 2 letters and >= 2 digits. */
+static uint8_t vin_up(int topic, uint8_t c)
+{
+    return (topic && c >= 'a' && c <= 'z') ? (uint8_t)(c - 32) : c;
+}
+
 static void detect_vin(pg_scan_t *sc)
 {
     uint8_t *b = sc->b;
@@ -1199,29 +1303,34 @@ static void detect_vin(pg_scan_t *sc)
     int topic = sc->topic;
     uint32_t keep = sc->ctx->policy->vin_mode == PG_VIN_KEEP_WMI ? 3u : 0u;
     while (i < n && (i + 17 <= n || (topic && sc->open_end))) {
-        if (!(is_wmi_char(b[i]) || (topic && b[i] == '*')) || (i > 0 && pg_is_alnum(b[i - 1]))) {
+        if (!(is_wmi_char(vin_up(topic, b[i])) || (topic && b[i] == '*')) ||
+            (i > 0 && pg_is_alnum(b[i - 1]))) {
             i++;
             continue;
         }
         uint32_t j = i;
+        int lower = 0;
         while (j < n && j - i < 18 &&
-               ((j - i < 3 ? is_wmi_char(b[j]) : is_vin_char(b[j])) || (topic && b[j] == '*'))) {
+               ((j - i < 3 ? is_wmi_char(vin_up(topic, b[j])) : is_vin_char(vin_up(topic, b[j]))) ||
+                (topic && b[j] == '*'))) {
+            lower |= b[j] >= 'a' && b[j] <= 'z';
             j++;
         }
-        if (j - i == 17 && (j >= n || !pg_is_alnum(b[j]))) {
-            uint32_t letters = 0, digits = 0;
-            for (uint32_t p = i; p < j; p++) {
-                if (pg_is_digit(b[p])) {
-                    digits++;
-                } else {
-                    letters++;
-                }
+        uint32_t letters = 0, digits = 0;
+        for (uint32_t p = i; p < j; p++) {
+            if (pg_is_digit(b[p])) {
+                digits++;
+            } else {
+                letters++;
             }
-            if (topic || (letters >= 2 && digits >= 2)) {
+        }
+        if (j - i == 17 && (j >= n || !pg_is_alnum(b[j]))) {
+            if ((topic && !lower) || (letters >= 2 && digits >= 2)) {
                 unsigned flags = mask_all(sc, i + keep, j, '*', 0);
                 pg_scan_field_done(sc, PG_MASK_VIN, i, flags);
             }
-        } else if (topic && sc->open_end && j >= n && j - i < 17 && j - i > keep) {
+        } else if (topic && sc->open_end && j >= n && j - i < 17 && j - i > keep &&
+                   (!lower || digits >= 1)) {
             unsigned flags = mask_all(sc, i + keep, j, '*', 0);
             pg_scan_field_done(sc, PG_MASK_VIN, i, flags);
         }
@@ -1330,8 +1439,264 @@ static void detect_gps_pair(pg_scan_t *sc)
     }
 }
 
+/* Mark the value cut by the segment end as open (if nothing else is);
+ * flags: what this scan masked of it (counted if it changed a byte here). */
+static void open_set(pg_scan_t *sc, uint8_t term, pg_mask_type_t type, unsigned flags)
+{
+    if (sc->open_end && !sc->open.active) {
+        sc->open.active = 1;
+        sc->open.term = term;
+        sc->open.esc = 0;
+        sc->open.ch = '*';
+        sc->open.type = (uint8_t)type;
+        sc->open.counted = flags != 0;
+    }
+}
+
+/* scheme://user:password@host (HTTP, MQTT, database URLs): mask the
+ * password. An authority cut by the segment end (open_end) after a ':' is
+ * masked after the ':' (fail closed: it may be a port number, then the
+ * digits of the port already in this segment are masked too). */
+static int is_authority_char(uint8_t c)
+{
+    return c > 0x20 && c < 0x7F && c != '/' && c != '?' && c != '#' && c != '"' &&
+           c != '\'' && c != '<' && c != '>' && c != '\\' && c != '@';
+}
+
+static void detect_userinfo(pg_scan_t *sc)
+{
+    uint8_t *b = sc->b;
+    uint32_t n = sc->n;
+    for (uint32_t i = 1; i + 3 <= n; i++) {
+        if (b[i] != ':' || b[i + 1] != '/' || b[i + 2] != '/' || !pg_is_alnum(b[i - 1])) {
+            continue;
+        }
+        uint32_t p = i + 3, colon = 0;
+        while (p < n && is_authority_char(b[p])) {
+            if (b[p] == ':' && colon == 0) {
+                colon = p;
+            }
+            p++;
+        }
+        if (colon != 0 && p > colon + 1 &&
+            ((p < n && b[p] == '@') || (p >= n && sc->open_end))) {
+            unsigned flags = mask_all(sc, colon + 1, p, '*', 0);
+            pg_scan_field_done(sc, PG_MASK_PASSWORD, colon + 1, flags);
+        }
+        i = p > i ? p - 1 : i;
+    }
+}
+
+/* Well-known secret formats under any key or in free text: AWS access key
+ * ids, GitHub / GitLab / Slack / Stripe / Google API tokens, JWTs. The
+ * vendor prefix is kept (not for JWTs), the rest of the token is masked. */
+typedef struct {
+    const char *prefix;
+    uint8_t     min_run;        /* token chars needed after the prefix       */
+    uint8_t     upper_only;     /* run of A-Z / 0-9 only (AWS key ids)       */
+    uint8_t     keep;           /* the prefix stays readable                 */
+} tok_prefix_t;
+
+static const tok_prefix_t token_prefixes[] = {
+    { "AKIA", 16, 1, 1 }, { "ASIA", 16, 1, 1 }, { "ghp_", 30, 0, 1 }, { "gho_", 30, 0, 1 },
+    { "ghu_", 30, 0, 1 }, { "ghs_", 30, 0, 1 }, { "ghr_", 30, 0, 1 },
+    { "github_pat_", 30, 0, 1 }, { "glpat-", 20, 0, 1 }, { "xoxb-", 10, 0, 1 },
+    { "xoxp-", 10, 0, 1 }, { "xoxa-", 10, 0, 1 }, { "xoxr-", 10, 0, 1 },
+    { "sk_live_", 16, 0, 1 }, { "rk_live_", 16, 0, 1 }, { "sk_test_", 16, 0, 1 },
+    { "AIza", 30, 0, 1 }, { "eyJ", 20, 0, 0 },
+};
+
+static int is_secret_token_char(uint8_t c, int upper_only)
+{
+    if (upper_only) {
+        return pg_is_digit(c) || (c >= 'A' && c <= 'Z');
+    }
+    return pg_is_alnum(c) || c == '_' || c == '-' || c == '.';
+}
+
+static void detect_known_token(pg_scan_t *sc)
+{
+    uint8_t *b = sc->b;
+    uint32_t n = sc->n;
+    for (uint32_t i = 0; i < n; i++) {
+        if (i > 0 && (pg_is_alnum(b[i - 1]) || b[i - 1] == '_' || b[i - 1] == '-')) {
+            continue;
+        }
+        for (size_t t = 0; t < sizeof(token_prefixes) / sizeof(token_prefixes[0]); t++) {
+            const tok_prefix_t *tp = &token_prefixes[t];
+            uint32_t pl = (uint32_t)strlen(tp->prefix);
+            if (i + pl > n || memcmp(b + i, tp->prefix, pl) != 0) {
+                continue;
+            }
+            uint32_t r = i + pl;
+            while (r < n && (is_secret_token_char(b[r], tp->upper_only) || b[r] == '*')) {
+                r++;
+            }
+            int cut = r >= n && sc->open_end;
+            if (r - (i + pl) >= tp->min_run || (cut && r > i + pl)) {
+                unsigned flags = mask_all(sc, tp->keep ? i + pl : i, r, '*', 0);
+                pg_scan_field_done(sc, PG_MASK_TOKEN, i, flags);
+                if (cut) {
+                    open_set(sc, PG_TERM_FORM, PG_MASK_TOKEN, flags);
+                }
+                i = r - 1;
+            }
+            break;
+        }
+    }
+}
+
+/* PEM private key block: mask the base64 body (line breaks kept) up to
+ * "-----END"; a body cut by the segment end stays open (PG_TERM_PEM). */
+static void detect_pem(pg_scan_t *sc)
+{
+    uint8_t *b = sc->b;
+    uint32_t n = sc->n, i = 0;
+    while ((i = find_seq(b, i, n, "-----BEGIN ")) < n) {
+        uint32_t le = i + 11;
+        while (le < n && b[le] != '\n' && b[le] != '\r') {
+            le++;
+        }
+        uint32_t pk = find_seq(b, i, le, "PRIVATE KEY-----");
+        if (pk >= le) {
+            i = le;
+            continue;
+        }
+        uint32_t be = find_seq(b, le, n, "-----END");
+        unsigned flags = 0;
+        for (uint32_t p = le; p < be; p++) {
+            if (!pg_is_ws(b[p])) {
+                flags |= pg_scan_mask_byte(sc, p, '*');
+            }
+        }
+        pg_scan_field_done(sc, PG_MASK_TOKEN, le, flags);
+        if (be >= n) {
+            open_set(sc, PG_TERM_PEM, PG_MASK_TOKEN, flags);
+        }
+        i = be;
+    }
+}
+
+/* IBAN: 2 letters, 2 check digits, 11-30 A-Z / digits (single spaces
+ * between groups allowed), ISO 7064 mod-97 == 1, word-bounded. The country
+ * code and check digits are kept, the rest is masked. A run of >= 5 IBAN
+ * characters cut by the segment end is masked the same way and kept open. */
+static int is_iban_char(uint8_t c)
+{
+    return pg_is_digit(c) || (c >= 'A' && c <= 'Z');
+}
+
+static int iban_ok(const uint8_t *v, uint32_t cnt)
+{
+    uint32_t r = 0;
+    for (uint32_t k = 0; k < cnt; k++) {
+        uint8_t c = v[(k + 4) % cnt];
+        r = pg_is_digit(c) ? (r * 10u + (uint32_t)(c - '0')) % 97u
+                           : (r * 100u + (uint32_t)(c - 'A' + 10)) % 97u;
+    }
+    return r == 1;
+}
+
+static void detect_iban(pg_scan_t *sc)
+{
+    uint8_t *b = sc->b;
+    uint32_t n = sc->n;
+    for (uint32_t i = 0; i + 4 <= n; i++) {
+        if (!(b[i] >= 'A' && b[i] <= 'Z' && b[i + 1] >= 'A' && b[i + 1] <= 'Z' &&
+              pg_is_digit(b[i + 2]) && pg_is_digit(b[i + 3])) ||
+            (i > 0 && pg_is_alnum(b[i - 1]))) {
+            continue;
+        }
+        uint8_t v[34];
+        uint32_t j = i, cnt = 0, best_end = 0;
+        while (j < n && cnt < 34) {
+            if (is_iban_char(b[j])) {
+                v[cnt++] = b[j++];
+                if (cnt >= 15 && (j >= n || !pg_is_alnum(b[j])) && iban_ok(v, cnt)) {
+                    best_end = j;
+                }
+            } else if (b[j] == ' ' && cnt >= 4 &&
+                       (j + 1 == n || is_iban_char(b[j + 1]))) {
+                j++;                       /* group separator (or cut after it) */
+            } else {
+                break;
+            }
+        }
+        int cut = j >= n && sc->open_end && cnt >= 5;
+        uint32_t end = best_end ? best_end : (cut ? n : 0);
+        if (end == 0) {
+            continue;
+        }
+        unsigned flags = 0;
+        for (uint32_t p = i + 4; p < end; p++) {
+            if (is_iban_char(b[p])) {
+                flags |= pg_scan_mask_byte(sc, p, '*');
+            }
+        }
+        pg_scan_field_done(sc, PG_MASK_CARD, i, flags);
+        if (cut) {
+            open_set(sc, PG_TERM_IBAN, PG_MASK_CARD, flags);
+        }
+        i = end - 1;
+    }
+}
+
+/* NMEA 0183 position sentences ($GPGGA, $GNRMC, $GPGLL, $GPGNS): the
+ * latitude / longitude fields (ddmm.mmmm followed by N/S/E/W) keep whole
+ * minutes (lenient: 1 decimal of minutes) and their other digits become
+ * '0'; strict: every digit. A field cut by the segment end is treated so. */
+static void detect_nmea(pg_scan_t *sc)
+{
+    uint8_t *b = sc->b;
+    uint32_t n = sc->n;
+    int keep = sc->ctx->policy->gps_decimals;
+    int keep_dec = keep < 0 ? -1 : (keep >= 3 ? 1 : 0);
+    for (uint32_t i = 0; i + 7 <= n; i++) {
+        if (b[i] != '$' || b[i + 6] != ',' ||
+            !(memcmp(b + i + 3, "GGA", 3) == 0 || memcmp(b + i + 3, "RMC", 3) == 0 ||
+              memcmp(b + i + 3, "GLL", 3) == 0 || memcmp(b + i + 3, "GNS", 3) == 0)) {
+            continue;
+        }
+        uint32_t fs = i + 7;
+        while (fs <= n) {
+            uint32_t fe = fs;
+            while (fe < n && b[fe] != ',' && b[fe] != '*' && b[fe] != '\r' && b[fe] != '\n') {
+                fe++;
+            }
+            int hemi = fe + 2 < n && b[fe] == ',' &&
+                       (b[fe + 1] == 'N' || b[fe + 1] == 'S' || b[fe + 1] == 'E' || b[fe + 1] == 'W') &&
+                       (b[fe + 2] == ',' || b[fe + 2] == '*');
+            int cut = fe + 2 >= n && sc->open_end;
+            if ((hemi || cut) && fe > fs) {
+                unsigned flags = 0;
+                int dec = -1;
+                for (uint32_t p = fs; p < fe; p++) {
+                    if (b[p] == '.') {
+                        dec = 0;
+                    } else if (pg_is_digit(b[p])) {
+                        if (keep_dec < 0 || (dec >= 0 && dec++ >= keep_dec)) {
+                            flags |= pg_scan_mask_byte(sc, p, '0');
+                        }
+                    }
+                }
+                pg_scan_field_done(sc, PG_MASK_GPS, fs, flags);
+            }
+            if (fe >= n || b[fe] != ',') {
+                break;
+            }
+            fs = fe + 1;
+        }
+        i += 6;
+    }
+}
+
 void pg_scan_freetext(pg_scan_t *sc)
 {
+    detect_userinfo(sc);
+    detect_known_token(sc);
+    detect_pem(sc);
+    detect_iban(sc);
+    detect_nmea(sc);
     detect_email(sc);
     detect_phone(sc);
     detect_card(sc);
@@ -1396,13 +1761,8 @@ static const char *const harmless_suffixes[] = {
     "_version", "_status", "_count", "_mode", "_state",
 };
 
-static int key_harmless(const uint8_t *key, uint32_t key_len)
+static int nk_harmless(const char *nk, uint32_t len)
 {
-    char nk[PG_KEY_MAX + 1];
-    uint32_t len = norm_key(key, key_len, nk);
-    if (len == 0) {
-        return 0;
-    }
     for (size_t i = 0; i < sizeof(harmless_keys) / sizeof(harmless_keys[0]); i++) {
         if (strcmp(nk, harmless_keys[i]) == 0) {
             return 1;
@@ -1418,6 +1778,21 @@ static int key_harmless(const uint8_t *key, uint32_t key_len)
         }
     }
     return 0;
+}
+
+/* Plain lower-case name, then its camel-case split ("recordedAt"). */
+static int key_harmless(const uint8_t *key, uint32_t key_len)
+{
+    char nk[PG_NKEY_CAP];
+    uint32_t len = norm_key(key, key_len, nk, 0);
+    if (len == 0) {
+        return 0;
+    }
+    if (nk_harmless(nk, len)) {
+        return 1;
+    }
+    len = norm_key(key, key_len, nk, 1);
+    return nk_harmless(nk, len);
 }
 
 /* Head of an ISO-8601 time or of a UUID. */
@@ -1691,6 +2066,17 @@ static uint32_t open_mask(const pg_open_t *open, uint8_t *b, uint32_t n, pg_open
                 stop = c == '"';
             }
             break;
+        case PG_TERM_SQUOTE:
+            if (esc) {
+                esc = 0;
+            } else if (c == '\\') {
+                esc = 1;
+            } else {
+                stop = c == '\'';
+            }
+            break;
+        case PG_TERM_IBAN:   stop = !(is_iban_char(c) || c == ' '); break;
+        case PG_TERM_PEM:    stop = c == '-'; break;
         case PG_TERM_JSTR_ESC:
             if (esc) {
                 esc = 0;
@@ -1719,6 +2105,10 @@ static uint32_t open_mask(const pg_open_t *open, uint8_t *b, uint32_t n, pg_open
         if (open->term == PG_TERM_JNUM || open->term == PG_TERM_PHONE) {
             if (pg_is_digit(c)) {
                 b[i] = open->term == PG_TERM_PHONE ? '*' : '0';
+            }
+        } else if (open->term == PG_TERM_IBAN || open->term == PG_TERM_PEM) {
+            if (open->term == PG_TERM_IBAN ? is_iban_char(c) : !pg_is_ws(c)) {
+                b[i] = open->ch;
             }
         } else {
             b[i] = open->ch;

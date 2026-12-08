@@ -221,6 +221,37 @@ static const rule_case_t rule_cases[] = {
          "compass=north&odometer_km=123456&speed_kph=87.4&dtc=P0420", -1 },
     { S, "{\"ts\":\"2026-12-11T10:15:00.123Z\",\"speed_kph\":87.4,\"odometer_km\":123456,\"dtc\":\"P0420\"}",
          "{\"ts\":\"2026-12-11T10:15:00.123Z\",\"speed_kph\":87.4,\"odometer_km\":123456,\"dtc\":\"P0420\"}", -1 },
+    /* red team 2026-12-09 (results/redteam.md) */
+    { S, "{\"clientSecret\":\"cs1\",\"accessToken\":\"at2\",\"userPassword\":\"up3\",\"passWord\":\"pw4\"}",
+         "{\"clientSecret\":\"***\",\"accessToken\":\"***\",\"userPassword\":\"***\",\"passWord\":\"***\"}",
+         PG_MASK_TOKEN },
+    { S, "pass%77ord=abc&user%5Bpassword%5D=def", "pass%77ord=***&user%5Bpassword%5D=***", PG_MASK_PASSWORD },
+    { S, "{\"pass\\u0077ord\":\"abc\"}", "{\"pass\\u0077ord\":\"***\"}", PG_MASK_PASSWORD },
+    { S, "{'password':'abc','token': 'x\\'y'}", "{'password':'***','token': '****'}", PG_MASK_PASSWORD },
+    { S, "{\"password\":[\"ab\",\"cd\"],\"pin\":[12,34]}", "{\"password\":[\"**\",\"**\"],\"pin\":[00,00]}",
+         PG_MASK_PASSWORD },
+    { S, "Content-Disposition: form-data; name=password\r\n\r\nhunter2\r\n--b--",
+         "Content-Disposition: form-data; name=password\r\n\r\n*******\r\n--b--", PG_MASK_PASSWORD },
+    { S, "cfg:\n  password: abc\n\tapi_key: def\n", "cfg:\n  password: ***\n\tapi_key: ***\n", PG_MASK_PASSWORD },
+    { S, "X-A: 1\r\n Authorization: Bearer abc\r\n", "X-A: 1\r\n Authorization: Bearer ***\r\n", PG_MASK_TOKEN },
+    { S, "DB_PASS=abc\nMQTT_PASS=def\n", "DB_PASS=***\nMQTT_PASS=***\n", PG_MASK_PASSWORD },
+    { S, "GET http://admin:S3cret@10.0.0.1/ HTTP/1.1\r\n\r\n",
+         "GET http://admin:******@10.0.0.1/ HTTP/1.1\r\n\r\n", PG_MASK_PASSWORD },
+    { S, "{\"url\":\"mqtt://fleet:PgPw77@db/x\"}", "{\"url\":\"mqtt://fleet:******@db/x\"}", PG_MASK_PASSWORD },
+    { S, "GET http://10.0.0.1:8080/x HTTP/1.1\r\n\r\n", "GET http://10.0.0.1:8080/x HTTP/1.1\r\n\r\n", -1 },
+    { S, "k AKIAIOSFODNN7EXAMPLE ghp_16C7e42F292c6912E7710c838347Ae178B4a",
+         "k AKIA**************** ghp_************************************", PG_MASK_TOKEN },
+    { S, "-----BEGIN EC PRIVATE KEY-----\nMHcCAQEE\nab==\n-----END EC PRIVATE KEY-----\n",
+         "-----BEGIN EC PRIVATE KEY-----\n********\n****\n-----END EC PRIVATE KEY-----\n", PG_MASK_TOKEN },
+    { S, "-----BEGIN CERTIFICATE-----\nMIIBszCCAVmg\n-----END CERTIFICATE-----\n",
+         "-----BEGIN CERTIFICATE-----\nMIIBszCCAVmg\n-----END CERTIFICATE-----\n", -1 },
+    { S, "to DE89 3704 0044 0532 0130 00 and GB82WEST12345698765432.",
+         "to DE89 **** **** **** **** ** and GB82******************.", PG_MASK_CARD },
+    { S, "$GPGGA,123519,4807.038,N,01131.123,E,1,08,0.9,545.4,M,46.9,M,,*47",
+         "$GPGGA,123519,4807.000,N,01131.000,E,1,08,0.9,545.4,M,46.9,M,,*47", PG_MASK_GPS },
+    { L, "$GPRMC,123519,A,4807.038,S,01131.123,W,022.4,084.4,230394,,*6A",
+         "$GPRMC,123519,A,4807.000,S,01131.100,W,022.4,084.4,230394,,*6A", PG_MASK_GPS },
+    { X, "$GNGLL,4807.038,N,01131.123,E,123519,A*2C", "$GNGLL,0000.000,N,00000.000,E,123519,A*2C", PG_MASK_GPS },
 };
 
 static void test_rule_table(void)
@@ -316,6 +347,21 @@ static canary_t canaries[] = {
     { "phone=+4917012345678&x=1", "4917012345678", "4917012345678", PG_MASK_PHONE, 8080 },
     { "call +49 170 12345678 now", "+49 170 12345678", NULL, -1, 8080 },
     { "X-Auth-Token: Wm4Rt8Yq2Zp6\r\n\r\n", "Wm4Rt8Yq2Zp6", "Wm4Rt8Yq2Zp6", PG_MASK_TOKEN, 8080 },
+    /* red team 2026-12-09 */
+    { "{\"clientSecret\":\"Hq7Zm2Pk9Lw4\",\"n\":1}", "Hq7Zm2Pk9Lw4", "Hq7Zm2Pk9Lw4", PG_MASK_TOKEN, 8080 },
+    { "a=1&pass%77ord=Rv8Tn3Kq6Wz&b=2", "Rv8Tn3Kq6Wz", "Rv8Tn3Kq6Wz", PG_MASK_PASSWORD, 8080 },
+    { "{'password':'Sq4Lm8Np2Xc','x':1}", "Sq4Lm8Np2Xc", "Sq4Lm8Np2Xc", PG_MASK_PASSWORD, 8080 },
+    { "{\"password\":[\"Ar5Bk9Cm3\",\"Dz7Ef2Gh6\"]}", "Dz7Ef2Gh6", "Ar5Bk9Cm3", -1, 8080 },
+    { "cfg:\n  password: Yp3Mx8Qv5Rt\n  ok: 1\n", "Yp3Mx8Qv5Rt", "Yp3Mx8Qv5Rt", PG_MASK_PASSWORD, 8080 },
+    { "GET http://admin:Ux6Hp2Wd9Kf@10.0.0.1/ HTTP/1.1\r\n\r\n", "Ux6Hp2Wd9Kf", "Ux6Hp2Wd9Kf",
+      PG_MASK_PASSWORD, 8080 },
+    { "{\"note\":\"AKIAQ3EGTBWZK7XN5PLR\"}", "Q3EGTBWZK7XN5PLR", "Q3EGTBWZK7XN5PLR", PG_MASK_TOKEN, 8080 },
+    { "-----BEGIN PRIVATE KEY-----\nMIIBVgIBADANBgkqhkiG9w0B\nAQEFAASCAUAwggE8AgEAAkEA\n-----END PRIVATE KEY-----\n",
+      "MIIBVgIBADANBgkqhkiG9w0B", "AQEFAASCAUAwggE8AgEAAkEA", PG_MASK_TOKEN, 8080 },
+    { "pay to DE89 3704 0044 0532 0130 00 today", "3704 0044 0532", "3704 0044 0532 0130 00",
+      PG_MASK_CARD, 8080 },
+    { "$GPGGA,123519,4807.038,N,01131.123,E,1,08,0.9,545.4,M,46.9,M,,*47\r\n", "4807.038", "038",
+      -1, 8080 },
     { long_token_canary, NULL, NULL, PG_MASK_TOKEN, 8080 },
 };
 
@@ -988,7 +1034,34 @@ static void test_leak_regressions(void)
         pg_sanitize(&ctx, &m, out, len);
         check(!contains(out, len, "Alice") && !contains(out, len, "Secret1"), "form body name= still masked");
     }
-    group_done("leak regressions (AI cut, phone, topic VIN, HTML)");
+
+    /* 7. red team 2026-12-09: lower-case VIN in an MQTT topic, cut at every
+     * position; a 17-letter lower-case topic level without digits is kept */
+    {
+        uint8_t pkt[512];
+        uint32_t n = mqtt_two_publishes(pkt, "fleet/1hgcm82633a004352/gps", "{\"speed_kph\":87.4}",
+                                        "fleet/telemetrydatafeed/x", "{\"ok\":1}");
+        for (uint32_t k = 1; k <= n; k++) {
+            uint8_t out[512];
+            int ok = split_clean(&standard, pkt, n, k, 1883, out);
+            check(ok && !contains(out, n, "cm82633a004352") && contains(out, n, "fleet/1hg") &&
+                  contains(out, n, "fleet/telemetrydatafeed/x"), "lower-case topic VIN (every cut)");
+        }
+    }
+    /* 8. red team: secrets under camelCase / encoded keys and known token
+     * formats stay masked with the real model at every cut (standard) */
+    {
+        static const struct { const char *text, *secret; } rt[] = {
+            { "{\"refreshToken\":\"Jx4Kc8Vb2Nm6Qw\",\"ok\":true}", "Jx4Kc8Vb2Nm6Qw" },
+            { "{\"pa\\u0073\\u0073word\":\"Gh5Ty7Ui9\",\"ok\":true}", "Gh5Ty7Ui9" },
+            { "{\"data\":\"AKIAZ7Q2MX4KD9WE3RTY\",\"ok\":true}", "Z7Q2MX4KD9WE3RTY" },
+            { "{\"cfg\":\"postgres://svc:Lk3Mn7Bv5@db.local/x\"}", "Lk3Mn7Bv5" },
+        };
+        for (size_t i = 0; i < sizeof(rt) / sizeof(rt[0]); i++) {
+            secret_gone_at_every_cut(&standard, rt[i].text, rt[i].secret, 0, 8080, "red-team secret cut");
+        }
+    }
+    group_done("leak regressions (AI cut, phone, topic VIN, HTML, red team)");
 }
 
 int main(void)

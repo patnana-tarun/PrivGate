@@ -32,8 +32,12 @@ enum {
     PG_TERM_JSTR,        /* unescaped "                                       */
     PG_TERM_JSTR_ESC,    /* \" (JSON inside a JSON string)                     */
     PG_TERM_JNUM,        /* first byte that is not part of a number            */
-    PG_TERM_PHONE        /* first byte that is no digit / separator; masks
+    PG_TERM_PHONE,       /* first byte that is no digit / separator; masks
                             digits only, 'esc' counts the digits so far (<=15) */
+    PG_TERM_SQUOTE,      /* unescaped ' (single-quoted JSON-like string)       */
+    PG_TERM_IBAN,        /* first byte that is no A-Z / digit / space; masks
+                            A-Z and digits only                                */
+    PG_TERM_PEM          /* '-' (of "-----END"); keeps CR / LF                 */
 };
 
 /* "We are inside a masked value" state carried to the next segment. */
