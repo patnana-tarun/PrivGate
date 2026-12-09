@@ -1,14 +1,14 @@
-# 🗝️ 03 · Every kind of secret
+# 03: Every kind of secret
 
-⬅️ [All examples](../README.md)
+[All examples](../README.md)
 
 **In one line:** 12 packets, each with a different kind of secret (or a clean one), to show every rule of the sanitizer.
 
-## 🤔 Why this example exists
+## Why this example exists
 
 To prove that each masking rule works, and that clean text and look-alike numbers are **left alone** (no false alarms).
 
-## 📂 Files
+## Files
 
 | File | What it is |
 | --- | --- |
@@ -17,7 +17,7 @@ To prove that each masking rule works, and that clean text and look-alike number
 | `output_stripped.pcap` | 413 frames, headers zeroed |
 | `laptop_run.txt` | The 3 layers of packet 10 |
 
-## 📋 Packet by packet
+## Packet by packet
 
 | No. | Content | Masked |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ To prove that each masking rule works, and that clean text and look-alike number
 | 11 | Time-sync text with numbers that are **not** card numbers | nothing (no false alarm) |
 | 12 | Sign-up form: e-mail + password | 2 fields |
 
-## ▶️ Run it
+## ▶ Run it
 
 ```sh
 build/test_pipeline examples/03_every_kind_of_secret/secrets.pcap 10 0  # laptop
@@ -42,7 +42,7 @@ build/test_pipeline examples/03_every_kind_of_secret/secrets.pcap 10 0  # laptop
 ```
 Good packets to show: **2** (login), **5** (two headers), **10** (cards and e-mails).
 
-## 🔍 What to look at (packet 10)
+## What to look at (packet 10)
 
 ```
 IN : Order 7781 confirmed for dave@example.org (copy to sales@example.com).
@@ -52,7 +52,7 @@ OUT: Order 7781 confirmed for ****@example.org (copy to *****@example.com).
 ```
 The order number `7781` is kept: it is too short to be a card number.
 
-## ✅ Expected result
+## Expected result
 
 ```
 [test] frames: 413  rejected: 0  masked fields: 549
@@ -60,4 +60,4 @@ The order number `7781` is kept: it is too short to be a card number.
 
 ---
 
-➡️ **Next:** [04_broken_packets](../04_broken_packets/README.md)
+**Next:** [04_broken_packets](../04_broken_packets/README.md)

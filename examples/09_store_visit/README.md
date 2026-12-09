@@ -1,14 +1,14 @@
-# 🛒 09 · A whole visit to the realistic store
+# 09: A whole visit to the realistic store
 
-⬅️ [All examples](../README.md)
+[All examples](../README.md)
 
 **In one line:** one customer visit to the fake online store "Circuit Bazaar" (`demo_store/`): cookies, sign in, checkout, account, support, API, staff portal.
 
-## 🤔 Why this example exists
+## Why this example exists
 
 The demo shop (example 08) is a test page. This one looks like a real website, so the secrets appear where they would in real life, mixed with normal traffic that must **not** be masked (search words, product ids, order numbers, phone numbers).
 
-## 📂 Files
+## Files
 
 | File | What it is |
 | --- | --- |
@@ -17,7 +17,7 @@ The demo shop (example 08) is a test page. This one looks like a real website, s
 | `output_stripped.pcap` | 478 frames, headers zeroed |
 | `laptop_run.txt` | The 3 layers of packet 158 (sign in) |
 
-## 📋 Step → packet
+## Step → packet
 
 | Where on the site | What you do | Masked | Kept | No. |
 | --- | --- | --- | --- | --- |
@@ -38,7 +38,7 @@ The demo shop (example 08) is a test page. This one looks like a real website, s
 | Create account | name, e-mail, mobile, password, confirm | `password=`, `confirm_password=`, e-mail name | name, mobile | 412 |
 | Forgot password | e-mail | e-mail name | | 470 |
 
-## ▶️ Run it
+## ▶ Run it
 
 ```sh
 build/test_pipeline examples/09_store_visit/web_store.pcap 158 0  # laptop
@@ -46,14 +46,14 @@ build/test_pipeline examples/09_store_visit/web_store.pcap 158 0  # laptop
 ./pkt_client /tmp/web_store.pcap 158 all                            # on the Pi: also break 1 packet per reject reason
 ```
 
-## 🔍 What to look at (packet 158)
+## What to look at (packet 158)
 
 | | Payload |
 | --- | --- |
-| 📥 Input | `next=%2Fcheckout&email=alice%40example.com&password=Secret123&remember=yes` |
-| 📤 Output | `next=%2Fcheckout&email=*****%40example.com&password=*********&remember=yes` |
+| Input | `next=%2Fcheckout&email=alice%40example.com&password=Secret123&remember=yes` |
+| Output | `next=%2Fcheckout&email=*****%40example.com&password=*********&remember=yes` |
 
-## ✅ Expected result
+## Expected result
 
 ```
 [test] frames: 478  rejected: 0  masked fields: 76
@@ -61,4 +61,4 @@ build/test_pipeline examples/09_store_visit/web_store.pcap 158 0  # laptop
 
 ---
 
-➡️ **Next:** [10_store_edge_cases](../10_store_edge_cases/README.md)
+**Next:** [10_store_edge_cases](../10_store_edge_cases/README.md)

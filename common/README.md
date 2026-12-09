@@ -1,20 +1,22 @@
-# 🧩 common/ · Code shared by every program
+# common/: Code shared by every program
 
-⬅️ [Main README](../README.md) · 🗂️ Code tour: **common** → [pkt_server](../pkt_server/README.md) → [pkt_client](../pkt_client/README.md) → [pkt_monitor](../pkt_monitor/README.md)
+[Main README](../README.md) | Code tour: **common** → [pkt_server](../pkt_server/README.md) → [pkt_client](../pkt_client/README.md) → [pkt_monitor](../pkt_monitor/README.md)
 
 **Why this folder exists:** the client and the server must agree on the exact message layout, and both need to read packet headers. Keeping that code in one place means it can never get out of step (requirement 5: a common header).
 
 | File | What it does | Used by |
 | --- | --- | --- |
-| 📜 `pkt_common.h` | The **contract** between client and server: the server name, limits, message types, the frame descriptor, the pulse value, the reject reasons | client, server |
-| 🔍 `pkt_layers.c/.h` | Reads (parses) and prints the 3 layers, and **masks secrets** in the payload | client, server, tests |
-| 📊 `pkt_stats.c/.h` | Creates, opens and locks the **shared-memory** statistics | server, client, monitor, tests |
+| `pkt_common.h` | The **contract** between client and server: the server name, limits, message types, the frame descriptor, the pulse value, the reject reasons | client, server |
+| `pkt_layers.c/.h` | Reads (parses) and prints the 3 layers, and **masks secrets** in the payload | client, server, tests |
+| `pkt_stats.c/.h` | Creates, opens and locks the **shared-memory** statistics | server, client, monitor, tests |
 
 None of these files use QNX-only calls, so they also compile with plain `gcc` for the laptop tests.
 
+The streaming gateway's code lives here too (`pg_*`): `pg_rules*.c` (masking rules for MQTT / HTTP / JSON), `pg_policy.c` (the three policies), `pg_ml.c` + `pg_model_gen.c` (on-device model), `pg_lat.c` (latency), and `pg_can.c/.h`, the CAN sanitizer: record parsing (`LINKTYPE_CAN_SOCKETCAN`), ISO-TP / OBD-II / UDS and J1939 masking, per-id rules and the strict allow-list. See [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md) section 9.
+
 ---
 
-## 📜 pkt_common.h, the contract
+## pkt_common.h, the contract
 
 | Name | Value | Meaning |
 | --- | --- | --- |
@@ -30,9 +32,9 @@ None of these files use QNX-only calls, so they also compile with plain `gcc` fo
 | `frame_status_t` | `FRAME_OK` + 7 reasons | `TOO_SHORT`, `NOT_IPV4`, `IP_HEADER`, `IP_CHECKSUM`, `IP_LENGTH`, `L4_UNSUPPORTED`, `L4_HEADER` |
 | `frame_desc_t` | 32 bytes | One per frame: where it starts, its length, time; the server fills status, header length, payload length, masked count |
 
-See the picture of these layouts in [docs/01_concepts.md](../docs/01_concepts.md#4--iov-sending-three-pieces-as-one-message).
+See the picture of these layouts in [docs/batch/01_concepts.md](../docs/batch/01_concepts.md#4-iov-sending-three-pieces-as-one-message).
 
-## 🔍 pkt_layers.c, read, print and mask
+## pkt_layers.c, read, print and mask
 
 | Function | Job |
 | --- | --- |
@@ -42,11 +44,11 @@ See the picture of these layouts in [docs/01_concepts.md](../docs/01_concepts.md
 | `hex_dump`, `payload_print_text` | Print bytes as hex and as readable text |
 | `payload_sanitize` | Find and mask the secrets; returns how many fields it masked |
 
-💡 Multi-byte fields are read **byte by byte** (network order). That avoids unaligned memory access, which the Pi's ARM CPU does not like.
+Multi-byte fields are read **byte by byte** (network order). That avoids unaligned memory access, which the Pi's ARM CPU does not like.
 
 **What `payload_sanitize` masks:** `password=` / `passwd=` / `pwd=` / `pass=` and `cvv=` / `cvc=` values (keys in any capitals; a value ends at `&`, `;`, `"`, a space or the line end), the values of `Authorization:`, `Cookie:` and `Set-Cookie:` headers, e-mail user names (also `%40` form; the domain must look like `.com`), and card numbers of 13–19 digits with spaces, dashes or `+` (last 4 kept). Each masked character becomes `*`, so lengths never change.
 
-## 📊 pkt_stats.c, statistics in shared memory
+## pkt_stats.c, statistics in shared memory
 
 | Function | Who calls it | Job |
 | --- | --- | --- |
@@ -60,4 +62,4 @@ The object is `/pkt_sanitizer_stats`. On QNX you can see it as `/dev/shmem/pkt_s
 
 ---
 
-➡️ **Next:** [pkt_server/README.md](../pkt_server/README.md)
+**Next:** [pkt_server/README.md](../pkt_server/README.md)

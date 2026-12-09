@@ -1,6 +1,6 @@
-# 🌐 demo_web/ · The "demo shop" (11 test cases)
+# demo_web/: The "demo shop" (11 test cases)
 
-⬅️ [Main README](../README.md)
+[Main README](../README.md)
 
 **Why this folder exists:** to create readable secrets on your own laptop, in front of an audience, and catch them with Wireshark. One case per sanitizer feature, so you can show each rule on its own.
 
@@ -10,7 +10,7 @@
 | `index.html`, `style.css`, `app.js` | The page with 11 numbered cards |
 | `simulate_browser.py` | Clicks through all 11 cases like a browser (used to record `web_demo.pcap`) |
 
-## ▶️ Start it
+## ▶ Start it
 
 ```sh
 python3 demo_web/server.py              # open http://127.0.0.1:8080/
@@ -18,7 +18,7 @@ python3 demo_web/server.py --port 8081  # if 8080 is taken
 ```
 For every request the terminal prints the case and what the QNX server should mask. Every URL starts with its case number (`/c1/…` to `/c11/…`), so Wireshark's Info column shows the case.
 
-## 📋 The 11 cases
+## The 11 cases
 
 | Case | Shows | Wireshark display filter |
 | --- | --- | --- |
@@ -34,7 +34,7 @@ For every request the terminal prints the case and what the QNX server should ma
 | C10 | 7 edge cases | `http.request.uri contains "/c10/"` |
 | C11 | Clean page: nothing masked | `http.request.uri == "/c11/catalog"` |
 
-## 🎬 Live demo in 8 steps
+## Live demo in 8 steps
 
 1. `python3 demo_web/server.py` (leave it running).
 2. Wireshark → **Capture → Options** → **Loopback: lo**, capture filter `tcp port 8080` → **Start**.
@@ -46,9 +46,9 @@ For every request the terminal prints the case and what the QNX server should ma
 8. Copy `/tmp/output_masked.pcap` back, open it next to the input: same packet, now masked.
 
 Backup if anything fails live: [examples/08_demo_shop_11_cases](../examples/08_demo_shop_11_cases/) (`/tmp/web_demo.pcap 52 0`).
-More detail on recording: [docs/04_wireshark_recording.md](../docs/04_wireshark_recording.md).
+More detail on recording: [docs/batch/04_wireshark_recording.md](../docs/batch/04_wireshark_recording.md).
 
-## 🎙️ Re-record the backup
+## Re-record the backup
 
 ```sh
 python3 demo_web/server.py &
@@ -59,4 +59,4 @@ kill %2 %1                               # stop dumpcap, then the server
 
 ---
 
-➡️ **Next:** [demo_store/README.md](../demo_store/README.md)
+**Next:** [demo_store/README.md](../demo_store/README.md)

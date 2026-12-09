@@ -1,6 +1,6 @@
 # Codelab: build a QNX resource manager that serves live JSON, plus a supervisor with heartbeat pulses
 
-[Main README](../README.md) · [Architecture](ARCHITECTURE.md) · [Interfaces](INTERFACES.md)
+[Main README](../README.md) | [Architecture](ARCHITECTURE.md) | [Interfaces](INTERFACES.md)
 
 **Time:** about 45 minutes. **Level:** you know C and POSIX, but not QNX. **What you build:** two small programs.
 
@@ -291,4 +291,4 @@ On the Linux build (`make host`) the same logic runs with a socket pair; the sup
 
 - Read the whole `pkt_gateway/src/resmgr_qnx.c` (it has a long header comment that explains every step) and `privgw_sup/src/supervisor.c`.
 - The design reasons: [ARCHITECTURE.md](ARCHITECTURE.md) section 8.
-- The older batch mode uses `MsgSendv` with scatter/gather lists and `MsgDeliverEvent`: [01_concepts.md](01_concepts.md).
+- The older batch mode uses `MsgSendv` with scatter/gather lists and `MsgDeliverEvent`: [01_concepts.md](batch/01_concepts.md).

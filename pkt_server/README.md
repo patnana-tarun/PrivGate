@@ -1,6 +1,6 @@
-# 🖧 pkt_server/ · The QNX server
+# pkt_server/: The QNX server
 
-⬅️ [Main README](../README.md) · 🗂️ Code tour: [common](../common/README.md) → **pkt_server** → [pkt_client](../pkt_client/README.md) → [pkt_monitor](../pkt_monitor/README.md)
+[Main README](../README.md) | Code tour: [common](../common/README.md) → **pkt_server** → [pkt_client](../pkt_client/README.md) → [pkt_monitor](../pkt_monitor/README.md)
 
 **Why this folder exists:** this program does the real work. It waits for jobs, strips and sanitizes every frame with 3 threads, tells the client when it is done, and returns the result.
 
@@ -13,7 +13,7 @@ Build: `make` → `build/pkt_server`. Run on the Pi: `./pkt_server` (Ctrl+C to s
 
 ---
 
-## 🔄 What the server does
+## What the server does
 
 ![Server flowchart: register the name, create shared memory, wait, then handle connect, disconnect, SUBMIT, FETCH or stop](../docs/images/server.png)
 
@@ -31,7 +31,7 @@ Build: `make` → `build/pkt_server`. Run on the Pi: `./pkt_server` (Ctrl+C to s
 
 Bad input gets `MsgError` with a reason (`reply_error`), never a crash. One job is kept at a time; a new SUBMIT replaces it.
 
-## 🧵 layer_pipeline.c, the 3 threads
+## layer_pipeline.c, the 3 threads
 
 `pipeline_run(job)` starts 3 POSIX threads and waits for them:
 
@@ -46,9 +46,9 @@ Bad input gets `MsgError` with a reason (`reply_error`), never a crash. One job 
 - A rejected frame is **wiped after its headers** (fail closed), and the server prints `rejected -> wiped its other N bytes`.
 - For the packet the client asked to see, each thread prints its layer, so the server console shows L2 → L3 → L4 for that packet.
 
-Flowchart and timing of the threads: [docs/01_concepts.md](../docs/01_concepts.md#6--three-threads-one-per-layer-a-pipeline).
+Flowchart and timing of the threads: [docs/batch/01_concepts.md](../docs/batch/01_concepts.md#6-three-threads-one-per-layer-a-pipeline).
 
-## 🖨️ What the console shows
+## What the console shows
 
 ```
 [server] registered as "pkt_sanitizer", waiting for clients (Ctrl+C to stop)
@@ -66,4 +66,4 @@ Flowchart and timing of the threads: [docs/01_concepts.md](../docs/01_concepts.m
 
 ---
 
-➡️ **Next:** [pkt_client/README.md](../pkt_client/README.md)
+**Next:** [pkt_client/README.md](../pkt_client/README.md)

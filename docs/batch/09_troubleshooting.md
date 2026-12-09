@@ -1,10 +1,10 @@
-# 🧯 09 · Troubleshooting
+# 09: Troubleshooting
 
-⬅️ [08 · Demo script](08_demo_script.md) · 📚 [All docs](README.md)
+[08 | Demo script](08_demo_script.md) | [All docs](../README.md)
 
 Every problem we met while building this project, and the fix. Use **Ctrl+F**.
 
-## 🛠️ Laptop and installation
+## Laptop and installation
 
 | What you see | Fix |
 | --- | --- |
@@ -14,7 +14,7 @@ Every problem we met while building this project, and the fix. Use **Ctrl+F**.
 | Momentics or Software Center icon missing | Start them directly: `~/qnx/qnxsoftwarecenter/qnxsoftwarecenter`, `~/qnx/qnxmomenticside/qde` |
 | Disk full while unpacking the Pi image | The image needs about 12.5 GB; afterwards delete the `.tar.gz.*` parts |
 
-## 🦈 Wireshark and captures
+## Wireshark and captures
 
 | What you see | Fix |
 | --- | --- |
@@ -26,7 +26,7 @@ Every problem we met while building this project, and the fix. Use **Ctrl+F**.
 | `[batch] N frame(s) larger than 9216 bytes` | Not an error: those frames are cut to 9,216 bytes. Set snaplen 1514 to avoid it |
 | Wireshark marks TCP checksums as wrong in `output_masked.pcap` | Expected: the payload changed and the checksums are not recalculated |
 
-## 🍓 Raspberry Pi and network
+## Raspberry Pi and network
 
 | What you see | Fix |
 | --- | --- |
@@ -40,7 +40,7 @@ Every problem we met while building this project, and the fix. Use **Ctrl+F**.
 | Momentics target "connection refused" | `qconn` has not started yet. Wait 30 s and Connect again, or reboot the Pi |
 | Run Configurations has no `10.0.0.1` target | Connect it in Target Navigator first, then reopen the configuration |
 
-## ▶️ Running the programs
+## ▶ Running the programs
 
 | What you see | Fix |
 | --- | --- |
@@ -57,4 +57,4 @@ Every problem we met while building this project, and the fix. Use **Ctrl+F**.
 
 ---
 
-➡️ **Done!** Back to the [main README](../README.md), or try your own capture with [04 · Record with Wireshark](04_wireshark_recording.md).
+**Done!** Back to the [main README](../../README.md), or try your own capture with [04: Record with Wireshark](04_wireshark_recording.md).

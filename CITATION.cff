@@ -1,0 +1,25 @@
+cff-version: 1.2.0
+message: "If you use PrivGate in research, please cite it as below."
+type: software
+title: "PrivGate: real-time privacy filter for vehicle test-bench network and CAN bus logs on QNX 8.0"
+abstract: >-
+  PrivGate is a passive tap for vehicle test benches on a Raspberry Pi with
+  QNX 8.0. It captures Ethernet and CAN bus traffic and masks personal data
+  and secrets (passwords, tokens, VINs, GPS precision, driver ids, UDS
+  seeds and keys) in MQTT, HTTP, JSON, ISO-TP, UDS, OBD-II and J1939 before
+  anything is stored, writing clean pcap files that Wireshark opens.
+authors:
+  - name: "The PrivGate team"
+repository-code: "https://github.com/patnana-tarun/PrivGate"
+license: MIT
+keywords:
+  - QNX
+  - Raspberry Pi
+  - automotive privacy
+  - CAN bus
+  - PII redaction
+  - pcap anonymization
+  - MQTT
+  - ISO-TP
+  - J1939
+  - real-time

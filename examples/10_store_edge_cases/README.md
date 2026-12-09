@@ -1,14 +1,14 @@
-# 🧩 10 · Edge cases (and 2 honest limits)
+# 10: Edge cases (and 2 honest limits)
 
-⬅️ [All examples](../README.md)
+[All examples](../README.md)
 
 **In one line:** the 13 "edge case" buttons on the store's Developers page, each a tricky input for the sanitizer.
 
-## 🤔 Why this example exists
+## Why this example exists
 
 Easy cases prove little. These test where a value ends, capital letters, empty values, look-alike e-mails, card lengths, a packet that is too big, and 2 **known limits** we chose to document instead of hide.
 
-## 📂 Files
+## Files
 
 | File | What it is |
 | --- | --- |
@@ -19,7 +19,7 @@ Easy cases prove little. These test where a value ends, capital letters, empty v
 
 Every request also carries the browser's `Cookie` line, which is masked too (+1 field each).
 
-## 📋 Case → packet
+## Case → packet
 
 | Case | Body sent (fake) | What the server does | No. |
 | --- | --- | --- | --- |
@@ -34,26 +34,26 @@ Every request also carries the browser's `Cookie` line, which is masked too (+1 
 | E9 look like e-mails | `Admin@123`, `v1@2.0`, `meet @ 5pm` | nothing (no `.com`-style domain) | 161 |
 | E10 many in one packet | e-mail + password + card + cvv | 4 fields masked | 175 |
 | E11 packet > 9,216 bytes | 10,000 letters, then `&password=LateSecret9` | client keeps the first 9,216 bytes; the password is cut off and never leaves | 189 |
-| E12 ⚠️ **known limit**: JSON | `{"email": "alice@example.com", "password": "Secret123"}` | e-mail name masked, JSON password **not** masked | 203 |
-| E13 ⚠️ **known limit**: over-masking | `direction=compass&compass=north` | `north` masked (`compass=` ends in `pass=`): errs on the safe side | 217 |
+| E12 **known limit**: JSON | `{"email": "alice@example.com", "password": "Secret123"}` | e-mail name masked, JSON password **not** masked | 203 |
+| E13 **known limit**: over-masking | `direction=compass&compass=north` | `north` masked (`compass=` ends in `pass=`): errs on the safe side | 217 |
 
-## ▶️ Run it
+## ▶ Run it
 
 ```sh
 build/test_pipeline examples/10_store_edge_cases/web_store_edges.pcap 49 0  # laptop
 ./pkt_client /tmp/web_store_edges.pcap 49 0                                   # on the Pi
 ```
 
-## 🔍 What to look at (packet 49)
+## What to look at (packet 49)
 
 | | Payload |
 | --- | --- |
-| 📥 Input | `Password=Tiger77&PASSWD=Tiger77&Pwd=Tiger77` |
-| 📤 Output | `Password=*******&PASSWD=*******&Pwd=*******` |
+| Input | `Password=Tiger77&PASSWD=Tiger77&Pwd=Tiger77` |
+| Output | `Password=*******&PASSWD=*******&Pwd=*******` |
 
 The Developers page itself is bigger than 9,216 bytes, so the log starts with `[batch] 2 frame(s) larger than 9216 bytes: kept the first 9216 bytes of each` (that page and E11), and the masked file shows them cut short. That is the trimming rule working, not an error.
 
-## ✅ Expected result
+## Expected result
 
 ```
 [test] frames: 304  rejected: 0  masked fields: 92
@@ -61,4 +61,4 @@ The Developers page itself is bigger than 9,216 bytes, so the log starts with `[
 
 ---
 
-➡️ **Next:** back to the [main reading order](../../README.md#-read-in-this-order-beginners-start-here), or set up the laptop: [docs/02_laptop_setup.md](../../docs/02_laptop_setup.md)
+**Next:** back to the [main reading order](../../docs/batch/BATCH_MODE.md#read-in-this-order-beginners-start-here), or set up the laptop: [docs/batch/02_laptop_setup.md](../../docs/batch/02_laptop_setup.md)

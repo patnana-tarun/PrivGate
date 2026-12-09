@@ -1,0 +1,58 @@
+name: Bug report
+description: Something does not build, crashes, or behaves wrongly
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **A personal value got past the masking, or raw data is exposed?** Do not file it here: use the Security tab (see SECURITY.md).
+        Use **fake data only** in everything you attach.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Ethernet capture / masking (MQTT, HTTP, JSON)
+        - CAN bus (capture, ISO-TP, UDS, J1939, MCP2515 HAT)
+        - Supervisor (privgw-sup)
+        - Dashboard (privgw-web)
+        - Tools (simulators, check_leaks.py)
+        - Build / CI / docs
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - QNX 8.0 on Raspberry Pi 4
+        - QNX 8.0 on Raspberry Pi 5
+        - QNX 8.0 under QEMU
+        - Linux laptop
+        - Raspberry Pi OS
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Exact commands (privgw options, policy), and a small pcap with fake data if it helps.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: Output
+      description: Last lines of the program output, `cat /dev/privgw/stats`, or the failing test lines.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Commit or tag

@@ -1,21 +1,21 @@
-# 🧠 01 · The ideas behind the project
+# 01: The ideas behind the project
 
-⬅️ [Back to the main README](../README.md) · 📚 [All docs](README.md)
+[Back to the main README](../../README.md) | [All docs](../README.md)
 
 This page explains every idea the code uses, in plain words. No QNX knowledge is needed.
 
 ---
 
-## 1. 📨 A packet is a letter inside three envelopes
+## 1. A packet is a letter inside three envelopes
 
 Every packet that crosses a network is wrapped in **headers**, one per layer:
 
 | Envelope | Real name | Size | What is written on it | Job |
 | --- | --- | --- | --- | --- |
-| ✉️ Outer | Ethernet header (Layer 2) | 14 bytes | MAC address of the sender and of the next device | Gets the packet across one cable or Wi-Fi hop |
-| ✉️ Middle | IPv4 header (Layer 3) | 20–60 bytes | Sender and receiver IP address, a **checksum** (a seal) | Gets the packet across the internet |
-| ✉️ Inner | TCP or UDP header (Layer 4) | 8–60 bytes | Port numbers: which program it is for (53 = DNS, 80 = web) | Delivers it to the right program |
-| 📄 Letter | Payload | the rest | The actual data, for example a login form | What the user sent |
+| Outer | Ethernet header (Layer 2) | 14 bytes | MAC address of the sender and of the next device | Gets the packet across one cable or Wi-Fi hop |
+| Middle | IPv4 header (Layer 3) | 20–60 bytes | Sender and receiver IP address, a **checksum** (a seal) | Gets the packet across the internet |
+| Inner | TCP or UDP header (Layer 4) | 8–60 bytes | Port numbers: which program it is for (53 = DNS, 80 = web) | Delivers it to the right program |
+| Letter | Payload | the rest | The actual data, for example a login form | What the user sent |
 
 **Wireshark** records these packets into a `.pcap` file. Its *Packet Details* pane shows the three envelopes one under the other.
 
@@ -23,7 +23,7 @@ Every packet that crosses a network is wrapped in **headers**, one per layer:
 
 ---
 
-## 2. 🧱 What QNX is, and why it matters here
+## 2. What QNX is, and why it matters here
 
 QNX is a **real-time operating system** used in cars, medical devices and factories.
 It is a **microkernel**: the kernel (`procnto`) does very little itself. Drivers, file systems and network stacks are normal programs.
@@ -32,7 +32,7 @@ That is exactly what our client and server do, so the project uses QNX the way Q
 
 ---
 
-## 3. 📬 Message passing: Send, Receive, Reply
+## 3. Message passing: Send, Receive, Reply
 
 | Step | Call | Who | What happens |
 | --- | --- | --- | --- |
@@ -44,15 +44,15 @@ That is exactly what our client and server do, so the project uses QNX the way Q
 
 The kernel copies the data **straight from the client's memory into the server's**. No shared buffer, no extra locking.
 
-⏱️ **Timeout:** if the server is not running, `name_open` fails. The client tries again every 0.5 s for **10 seconds**, then stops with `cannot connect to server`.
+**Timeout:** if the server is not running, `name_open` fails. The client tries again every 0.5 s for **10 seconds**, then stops with `cannot connect to server`.
 
 ---
 
-## 4. 🧩 IOV: sending three pieces as one message
+## 4. IOV: sending three pieces as one message
 
 An **IOV** (I/O vector) is a list of `(address, length)` pairs. The kernel sends all the pieces as **one message**, so the client does not have to copy them into one big buffer first.
 
-![IOV layout of the SUBMIT request and RESULT reply, the 32-byte frame descriptor and the pulse value](images/msglayout.png)
+![IOV layout of the SUBMIT request and RESULT reply, the 32-byte frame descriptor and the pulse value](../images/msglayout.png)
 
 - `iov[0]`: a small header (message type, frame count, selected packet).
 - `iov[1]`: a table with one 32-byte entry per packet (where it starts, how long it is).
@@ -62,7 +62,7 @@ A small capture is repeated until it reaches 64 KB. That is why `input.pcap` wit
 
 ---
 
-## 5. 🔔 Pulses: "your job is done"
+## 5. Pulses: "your job is done"
 
 A **pulse** is a tiny message (an 8-bit code + a 32-bit value) that **does not block** the sender.
 
@@ -73,11 +73,11 @@ A **pulse** is a tiny message (an 8-bit code + a 32-bit value) that **does not b
 
 This is the **asynchronous reply** requirement. The whole conversation, step by step:
 
-![Sequence: name_open, MsgSendv SUBMIT, job id, 3 threads, shared memory update, pulse, FETCH, MsgReplyv RESULT, shared memory read, name_close](images/dataflow.png)
+![Sequence: name_open, MsgSendv SUBMIT, job id, 3 threads, shared memory update, pulse, FETCH, MsgReplyv RESULT, shared memory read, name_close](../images/dataflow.png)
 
 ---
 
-## 6. 🧵 Three threads, one per layer (a pipeline)
+## 6. Three threads, one per layer (a pipeline)
 
 The server starts three POSIX threads for each job:
 
@@ -87,19 +87,19 @@ The server starts three POSIX threads for each job:
 | L3 IPv4 | version, header length, **checksum**, total length | zeroes the 20–60 byte header |
 | L4 TCP/UDP | protocol is TCP or UDP, header length valid | zeroes the header and **masks the payload** |
 
-![Flowchart of the three layer threads with their checks, reject paths and wake-ups](images/pipeline.png)
+![Flowchart of the three layer threads with their checks, reject paths and wake-ups](../images/pipeline.png)
 
 They work like an assembly line: while L4 handles frame 1, L3 handles frame 2 and L2 frame 3.
 
-![Timing: L2, L3 and L4 working on three frames at once; a frame rejected at L3 is passed over by L4](images/timing.png)
+![Timing: L2, L3 and L4 working on three frames at once; a frame rejected at L3 is passed over by L4](../images/timing.png)
 
-- 🔒 A **mutex** protects the shared progress counters and the reject list.
-- 💤 A **condition variable** lets each thread sleep until the layer before it has finished a frame, and wakes it with a broadcast.
-- 🚫 A frame that fails a check is **rejected**: its bit is set in a 2,048-bit reject list, and everything after its headers is wiped (we never checked it for secrets, so none of it goes back).
+- A **mutex** protects the shared progress counters and the reject list.
+- A **condition variable** lets each thread sleep until the layer before it has finished a frame, and wakes it with a broadcast.
+- A frame that fails a check is **rejected**: its bit is set in a 2,048-bit reject list, and everything after its headers is wiped (we never checked it for secrets, so none of it goes back).
 
 ---
 
-## 7. 🗃️ Shared memory: reading without asking
+## 7. Shared memory: reading without asking
 
 The server also keeps **statistics** (clients, jobs, frames, rejects per layer, fields masked) in a POSIX shared-memory object `/pkt_sanitizer_stats` (on QNX: `/dev/shmem/pkt_sanitizer_stats`).
 
@@ -114,7 +114,7 @@ The structure holds its own **process-shared mutex** (`PTHREAD_PROCESS_SHARED`),
 
 ---
 
-## 8. 🕵️ What "sanitizing" means here
+## 8. What "sanitizing" means here
 
 After its header is zeroed, the payload is searched for secrets. Each one is replaced by `*` of the same length, so packet sizes do not change:
 
@@ -125,7 +125,7 @@ After its header is zeroed, the payload is searched for secrets. Each one is rep
 
 ---
 
-## 9. 📤 The two output files
+## 9. The two output files
 
 The client writes two captures **next to the input file**:
 
@@ -138,4 +138,4 @@ Packet No. N in the input is packet No. N in both outputs.
 
 ---
 
-➡️ **Next:** [examples/README.md](../examples/README.md), to see all of this on real captures.
+**Next:** [examples/README.md](../../examples/README.md), to see all of this on real captures.

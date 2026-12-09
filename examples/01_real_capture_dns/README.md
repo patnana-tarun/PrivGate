@@ -1,10 +1,10 @@
-# 🌍 01 · Real lab capture: header stripping + broken checksums
+# 01: Real lab capture: header stripping + broken checksums
 
-⬅️ [All examples](../README.md)
+[All examples](../README.md)
 
 **In one line:** a real capture from a laptop. The server strips every header, and catches 3 packets whose IPv4 checksum the client broke on purpose.
 
-## 🤔 Why this example exists
+## Why this example exists
 
 This is the main demo of the project setup guide. It shows the two basic jobs:
 1. **Header stripping**: packet 7 is a DNS query. Its 42 header bytes (14 Ethernet + 20 IPv4 + 8 UDP) become `00`.
@@ -12,7 +12,7 @@ This is the main demo of the project setup guide. It shows the two basic jobs:
 
 There is nothing to mask here: the rest of the traffic is HTTPS (encrypted), and DNS carries no passwords. Example 02 shows masking.
 
-## 📂 Files
+## Files
 
 | File | What it is |
 | --- | --- |
@@ -21,21 +21,21 @@ There is nothing to mask here: the rest of the traffic is HTTPS (encrypted), and
 | `output_stripped.pcap` | 662 frames, every header zeroed |
 | `laptop_run.txt` | The 3 layers of packet 7 as the threads printed them |
 
-## ▶️ Run it
+## ▶ Run it
 
 ```sh
 build/test_pipeline examples/01_real_capture_dns/input.pcap 7 3     # laptop (after make host-test)
 ./pkt_client /tmp/input.pcap 7 3                                     # on the Pi
 ```
 
-## 🔍 What to look at
+## What to look at
 
 - **Wireshark, `input.pcap`, packet 7** (Ctrl+G → `7`): *Domain Name System (query)* for `crl3.digicert.com`, from `10.158.248.150` port 62216 to the DNS server `10.158.248.9` port 53.
 - **`laptop_run.txt`**: the same fields as Wireshark (MAC addresses, TTL 128, checksum `0x4ac4 [correct]`, ports). Put them side by side; every field matches.
 - **`output_stripped.pcap`, packet 7**: the first 42 bytes are `00`, the DNS question is still there.
 - **Why 662 frames?** The 105 packets are only about 11 KB. The project requires at least 64 KB per message, so the client repeats the capture (5 extra passes) until it reaches 65,547 bytes.
 
-## ✅ Expected result
+## Expected result
 
 ```
 [test] frames: 662  rejected: 3  masked fields: 0
@@ -45,4 +45,4 @@ On the Pi the client lists the 3 rejected frames as `bad IP checksum`.
 
 ---
 
-➡️ **Next:** [02_first_login_sample](../02_first_login_sample/README.md), where something gets masked.
+**Next:** [02_first_login_sample](../02_first_login_sample/README.md), where something gets masked.

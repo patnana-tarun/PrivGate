@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a privacy leak or vulnerability (private)
+    url: https://github.com/patnana-tarun/PrivGate/security/advisories/new
+    about: A value got past the masking, raw data is exposed, or a parser crashes on crafted input.
+  - name: Documentation
+    url: https://github.com/patnana-tarun/PrivGate/tree/main/docs
+    about: Architecture, interfaces, validation and the step-by-step guides.

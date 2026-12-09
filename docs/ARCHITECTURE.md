@@ -1,10 +1,10 @@
 # PrivGate architecture
 
-[Main README](../README.md) · [Interfaces (the contract)](INTERFACES.md) · [Validation](VALIDATION.md) · [Codelab](CODELAB.md)
+[Main README](../README.md) | [Interfaces (the contract)](INTERFACES.md) | [Validation](VALIDATION.md) | [Codelab](CODELAB.md)
 
 PrivGate is a passive tap for a vehicle test-bench network. It captures frames, masks personal data in them, and stores only the masked frames. This page explains how the pieces fit, what follows from the design and what is only tested. QNX-only code has not been compiled yet (no SDP on the development laptop); the Linux builds of the same code are what the numbers in [VALIDATION.md](VALIDATION.md) come from.
 
-![Architecture](images/architecture.svg)
+![PrivGate architecture with the Ethernet and CAN bus paths, the five privgw threads, supervisor, resource manager and dashboard](images/architecture.svg)
 
 ## 1. Processes
 
@@ -148,3 +148,35 @@ privgw-sup  tick    tick    tick    tick    tick    tick    tick    tick
 - The gateway beats only while all five stages moved in the last 250 ms, so `kill -STOP`, a deadlock and an endless loop all end in a restart. `kill -USR1 <pid>` is a test hook that hangs the L4 thread for 3 s.
 - Measured on the laptop with the Linux build (socket pair instead of pulses, same logic): 10 of 10 `kill -9` and 10 of 10 `kill -STOP` recovered, max downtime about 200 ms, which is the default backoff plus start-up. The QNX pulse path is **pending** (Pi, AT-6).
 - Frames sent while the gateway is down are not captured. They are not stored raw anywhere, so a restart loses data but does not leak it.
+
+## 9. CAN bus
+
+`privgw --can SPEC` runs the same five threads, ring, writer, supervisor heartbeat and `/dev/privgw_can/*` files; only the capture backend and the L4 step differ. Each frame travels as a `LINKTYPE_CAN_SOCKETCAN` (227) record: an 8-byte header (big-endian id with EFF/RTR/ERR flags, length, FD flags) and the data, 16 bytes per classic frame and 72 per CAN FD frame.
+
+| Thread | On CAN |
+| --- | --- |
+| capture | One of four backends ([`capture_can.c`](../pkt_gateway/src/capture_can.c) chooses): `mcp2515:N` drives the Pi 4 HAT's MCP2515 over SPI0 itself ([`capture_mcp2515.c`](../pkt_gateway/src/capture_mcp2515.c)); `/dev/canN/rx0` reads the QNX CAN driver with `devctl` ([`capture_qnxcan.c`](../pkt_gateway/src/capture_qnxcan.c)); `vcan0` / `can0` reads Linux SocketCAN ([`capture_socketcan.c`](../pkt_gateway/src/capture_socketcan.c)); `slcan:TTY` reads a USB-CAN adapter |
+| L2 | `pg_can_parse()`: a malformed record (too short, length > 8 without the FD flag, invalid FD length, CAN XL, reserved byte set) keeps its header and loses its data |
+| L3 | skipped |
+| L4 | `pg_can_sanitize()` ([`common/pg_can.c`](../common/pg_can.c)): masks in place, same length, header never touched |
+| writer | unchanged; the pcap global header carries link type 227 |
+
+What `pg_can_sanitize()` decides, in order:
+
+1. Error and remote frames: no data, kept.
+2. A rule for the id (`--can-rules` or the built-in bench rules): `safe`, `gps_e7` (two int32 1e-7 degree values, precision cut by the policy), `id` (`*`), `token` (0), `wipe`.
+3. Diagnostic ids (11-bit 0x700 to 0x7FF, 29-bit 0x18DA / 0x18DB): ISO-TP. The service bytes of the Single or First Frame decide a mask plan for the whole message (OBD-II `49 02` VIN, UDS `62 F1 90` / `2E F1 90` VIN, UDS SecurityAccess seed `67 odd` and key `27 even`); each Consecutive Frame is masked at its offset as it passes, so the in-order pipeline never reaches back to an earlier frame. A Consecutive Frame without its message (lost First Frame, wrong sequence number, more than 1 s gap) is wiped: fail closed. 64 messages in flight, least recently used evicted.
+4. Other 29-bit ids: J1939. PGN 65267 Vehicle Position (lat/lon cut to the policy's precision, `strict`: "not available"), transport sessions (TP.CM BAM / RTS, TP.DT) carrying PGN 65260 VIN or 65131 driver id are masked across their data frames; a TP.DT without its TP.CM is wiped.
+5. Anything else: kept under `lenient` / `standard`; **wiped under `strict`** (`can_unknown_wipe`), so `strict` is an allow-list of known ids.
+
+Bytes after the frame's length are zeroed.
+
+Passive on the bus. A CAN frame needs one ACK from any other node; a listening node never ACKs and never sends error frames. The MCP2515 backend puts the controller in **listen-only mode** (REQOP 011) and never transmits. Two bench set-ups need an extra node, and both use the HAT's second MCP2515, never the capture chip: `--can-acker N` puts the other channel in normal mode only to ACK (a laptop USB-CAN adapter as the only sender), and `--can-tx FILE --can-active` makes the other channel play a recorded bus into the capture channel for a Pi-only self-test. The QNX `can-mcp2515` driver has no listen-only mode, so the `/dev/canN/rx0` path is **not** passive and is meant for a bench bus only.
+
+MCP2515 timing. The bit time is derived from the crystal and rate (`mcp2515_bit_timing()` in [`mcp2515.h`](../pkt_gateway/src/mcp2515.h), unit-tested: 16 MHz at 500 kbit/s gives CNF1..3 = 00 AC 03, 16 time quanta, 75 % sample point). SPI0 runs polled at 500 MHz / `--spi-div` (default 64, 7.8 MHz); after a frame the capture thread keeps polling for 2 ms, then sleeps 200 µs between polls. At 500 kbit/s a frame takes at least about 94 µs and the chip holds two, so a busy bus can overflow the receive buffers; overflows are read from `EFLG` and counted as drops.
+
+| CAN decision | Chosen | Why | Cost |
+| --- | --- | --- | --- |
+| Own MCP2515 driver in `privgw` | Register access to SPI0 and GPIO | Listen-only mode (the QNX sample driver has none), no extra process, same code on QNX and Pi OS | Must not share SPI0 with another driver; polled, not interrupt-driven |
+| Mask per frame, plan from the first frame | ISO-TP and J1939 state machines | No buffering, so latency stays per frame | A message whose first frame was lost cannot be inspected and is wiped |
+| Rules per id, allow-list under `strict` | `--can-rules`, `can_unknown_wipe` | Proprietary signals are not self-describing; unknown data is not stored under `strict` | Needs a rule file per vehicle (or a DBC import, not built) |

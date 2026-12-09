@@ -1,8 +1,8 @@
 # PrivGate validation
 
-[Main README](../README.md) · [Architecture](ARCHITECTURE.md) · [ML model](ML_MODEL.md) · [Pi to-do list](TEAM_TODO.md)
+[Main README](../README.md) | [Architecture](ARCHITECTURE.md) | [ML model](ML_MODEL.md) | [Pi to-do list](hackathon/TEAM_TODO.md)
 
-This page lists the eleven acceptance tests (AT-1 to AT-11), their status and only real numbers. A test marked **pending** has not been run; its row says where and how to run it. Nothing here was measured on the Raspberry Pi yet. The QNX-only code (`capture_bpf.c`, `resmgr_qnx.c`, `supervisor.c` pulse path, `heartbeat_client.c`) has not been compiled yet, because no QNX SDP is installed on the development laptop.
+This page lists the twelve acceptance tests (AT-1 to AT-12), their status and only real numbers. A test marked **pending** has not been run; its row says where and how to run it. Nothing here was measured on the Raspberry Pi yet. The QNX-only code (`capture_bpf.c`, `resmgr_qnx.c`, `supervisor.c` pulse path, `heartbeat_client.c`, and for CAN `capture_qnxcan.c` and the QNX branch of `capture_mcp2515.c`) has not been compiled yet, because no QNX SDP is installed on the development laptop. The MCP2515 driver's Linux branch compiles and its bit-timing and frame-decoding math is unit-tested, but it has not yet talked to a real chip.
 
 **API check without the SDP (9 Dec 2026).** Every QNX call in those files was compared with the QNX 8.0 library reference, then the files were compiled with `gcc -Wall -Wextra` against stub headers that declare the documented QNX 8.0 signatures. This is a check of API shape, **not** a `qcc` build. It found and fixed two misuses: `iofunc_read_verify()` / `iofunc_write_verify()` were passed the extended OCB instead of `&ocb->hdr` (`resmgr_qnx.c`), and the supervisor called `TimerTimeout()` with a zero timeout where the documented non-blocking form is a NULL timeout (`supervisor.c`). The first real `qcc` build on the Pi stays the deciding test.
 
@@ -10,7 +10,7 @@ This page lists the eleven acceptance tests (AT-1 to AT-11), their status and on
 
 | ID | Test | Status | Numbers (laptop unless stated) |
 | --- | --- | --- | --- |
-| AT-1 | Replay all repo pcaps through the stream pipeline | **Partly done.** Linux: pass. QNX: pending. MQTTset: planned, not used | `make host-test-stream`: 55 passed, 0 failed; also clean under TSan and ASan/UBSan. Replay: about 150,000 frames in 0.7 s, 13 MB RSS |
+| AT-1 | Replay all repo pcaps through the stream pipeline | **Partly done.** Linux: pass. QNX: pending. MQTTset: planned, not used | `make host-test-stream`: 63 passed, 0 failed (9 Dec 2026); also clean under TSan and ASan/UBSan. Replay: about 150,000 frames in 0.7 s, 13 MB RSS |
 | AT-2 | Live capture on the Pi, 10,000 numbered packets | pending (run on the Pi, see TEAM_TODO Part 7) | none yet |
 | AT-3 | Canaries: every rule, every split position, 0 found in stored files | **Pass (laptop replay); Pi run pending** | rules engine: 1,340 split positions pass in the unit test. End to end: 0 of 32,993 canary checks leaked, 0 of 68 decoy checks changed, 4 datasets × 3 policies (table below) |
 | AT-4 | Decoys unchanged | Pass in every end-to-end run so far | 0 decoys changed in all 12 end-to-end runs of the last `make host-test` (6 of the runs contain decoys, 4 to 18 each) |
@@ -20,6 +20,7 @@ This page lists the eleven acceptance tests (AT-1 to AT-11), their status and on
 | AT-8 | Resource manager: `cat`, `tcpdump -r`, policy change, non-root write refused | pending (run on the Pi, see TEAM_TODO Part 7) | dashboard server (reads the same files through a mirror folder): 38 checks pass on the laptop |
 | AT-9 | Soak, 2 hours at demo rate | pending (run on the Pi, see TEAM_TODO Part 7) | none yet |
 | AT-10 | Fresh-eyes build by someone outside the team | pending (needs a person) | none yet |
+| AT-12 | CAN bus: replay, live capture, Pi 4 + CAN HAT | **Laptop: pass. Pi 4: pending** (TEAM_TODO Part 7b) | `make host-test-can`: unit tests (header parsing, ISO-TP / UDS / OBD-II / J1939 masking, rules, MCP2515 bit timing, slcan) + 200,000 random records, header and length never changed. Replay of `can_bench` (462 frames) and `can_edge` (35 frames: lost, out-of-order and late ISO-TP frames, malformed records) × 3 policies: **0 of 732 canary checks leaked, 0 of 25 decoy checks changed**; live capture through a simulated slcan adapter on a pseudo-terminal: 462 of 462 frames, 0 of 231 canaries leaked |
 | AT-11 | Red team, 1 hour per person | **Round 1 done (automated review, 9 Dec)**; human round pending | 48 attacks on the rules engine + model (standard policy): **22 of 48 masked before, 38 of 48 after**; 16 leak classes fixed with regression tests, 10 documented as limits. Full list: [results/redteam.md](../results/redteam.md). Team members and volunteers still get their hour |
 
 ## What `make host-test` reports today
@@ -30,13 +31,14 @@ Run on the laptop described below, with the leak-fix pass on the rules engine st
 | --- | --- |
 | batch layers and statistics (`test`, `stats-test`) | ALL CHECKS PASSED |
 | `host-test-e2e` (replay of every canary dataset under every policy, then `check_leaks.py`) | 12 of 12 dataset runs pass: 0 leaks, 0 decoys changed (table below). Before the leak fix: 8 of 12 failed |
-| `host-test-stream` | 55 passed, 0 failed |
+| `host-test-stream` | 63 passed, 0 failed |
 | latency histogram test | ALL CHECKS PASSED |
 | `host-test-ml` (parity and sanity) | PASS: 10,000 samples, agree 100.00 % |
 | `host-test-rules` | ALL CHECKS PASSED |
 | `host-test-fuzz` | 200,000 iterations, 145,016 fields masked, 52,027 wipes, 0 failures |
 | `host-test-supervisor` | ALL CHECKS PASSED: 10x `kill -9` and 10x `kill -STOP` recovered, max downtime 202 ms |
 | `host-test-web` | ALL CHECKS PASSED |
+| `host-test-can` | ALL CHECKS PASSED (unit + 200,000 fuzz records); CAN stream test 21 passed, 0 failed (vcan0 section skipped where no vcan module is loaded) |
 
 End-to-end detail, before and after the leak fix (canaries are fake secrets that must never appear in a stored file; decoys are harmless look-alikes that must stay unchanged):
 
@@ -70,13 +72,16 @@ Every failure below was found by our own tests or by review, then turned into a 
 | Hex-encoded AI secrets | Secrets written as hex strings leaked | Fixed; covered by the canary datasets |
 | UUID decoys masked | A harmless `request_id` UUID was masked (false positive, would damage a log) | Fixed; UUIDs are decoys that must stay unchanged, and 0 decoys are changed in the end-to-end runs |
 | Device name false positive | The model scored `device=bench-07` at 0.689 and masked it under `standard` | New training family `device_name`; score now 0.378, still masked under `strict` (0.30). Overall held-out recall and FPR did not get worse (0.9273 / 0.0620 before, 0.9284 / 0.0613 after, at 0.50). Details: [ML_MODEL.md](ML_MODEL.md) section 5.3. One side effect: the `signal_dump` decoy family got worse (FPR 0.20 to 0.28) |
+| CAN GPS canaries could hide a leak | The first CAN manifest stored GPS canaries rounded to 6 decimals, so a stored value with 7 decimals did not match and a leak would have gone unseen | Canaries are now the 7-decimal text truncated by one digit; `check_leaks.py` reports all 231 + 13 canaries as leaked in the raw captures (test in `tests/test_can_stream.sh`) |
+| pcap link type with FCS bits | A pcap header link type carrying FCS information in its upper bits (allowed by the format) would have been refused | The replay reader masks the link type to its lower 16 bits and accepts 1 (Ethernet) and 227 (CAN) |
 | Split-value leaks | A value cut across segments leaked pieces of itself (`canary_splits`, and the "ai split" family in `canary_ai`) | Fixed in the rules engine (6 leak classes: AI value cut at a segment end, `+` phone across segments, MQTT topic VIN cut at a segment end, topic VINs with only 1 digit, AI value inside a split PUBLISH, HTML `value=`). Every class has a regression test at every cut position in `tests/test_rules.c` (`test_leak_regressions`). Trade-off: a value under an unknown key that is cut by a segment end is now masked whole (fail closed), which can over-mask a harmless value in that position |
 
 ## Not yet done
 
 - **Public traffic data** (MQTTset, Automotive Ethernet Intrusion Dataset) and **SecretBench**: planned, not used. See [THIRD_PARTY.md](../THIRD_PARTY.md).
 - **No baseline** (detect-secrets, CredSweeper) was run on the same values as the model.
-- **Pi measurements** (AT-2, 5, 6 on QNX, 8, 9): pending.
+- **Pi measurements** (AT-2, 5, 6 on QNX, 8, 9, 12 on the CAN HAT): pending.
+- **CAN on a real vehicle bus**: not planned for the hackathon; the bench uses invented ids and signals.
 - **Fresh-eyes build and red team** (AT-10, AT-11): pending.
 
 ## Environment (all numbers above)
@@ -97,6 +102,7 @@ make host-test        # all Linux tests; currently fails only in host-test-e2e
 make -k host-test     # keep going past a failing target
 make sanitize-test    # ASan + UBSan
 make tsan-test        # ThreadSanitizer
+make host-test-can    # CAN only: unit + fuzz + replay + live slcan (vcan0 too, if up)
 ```
 
-On the Pi: see [TEAM_TODO.md](TEAM_TODO.md) Part 7, which gives the command, pass rule and result folder for each test.
+On the Pi: see [TEAM_TODO.md](hackathon/TEAM_TODO.md) Part 7, which gives the command, pass rule and result folder for each test.

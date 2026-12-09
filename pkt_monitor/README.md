@@ -1,6 +1,6 @@
-# 📊 pkt_monitor/ · Live statistics from shared memory
+# pkt_monitor/: Live statistics from shared memory
 
-⬅️ [Main README](../README.md) · 🗂️ Code tour: [common](../common/README.md) → [pkt_server](../pkt_server/README.md) → [pkt_client](../pkt_client/README.md) → **pkt_monitor**
+[Main README](../README.md) | Code tour: [common](../common/README.md) → [pkt_server](../pkt_server/README.md) → [pkt_client](../pkt_client/README.md) → **pkt_monitor**
 
 **Why this folder exists:** to show a second QNX communication method. The monitor learns what the server did **without sending it a single message**: it reads the server's shared memory.
 
@@ -10,7 +10,7 @@
 
 Build: `make` → `build/pkt_monitor`. Run on the Pi: `./pkt_monitor` (Ctrl+C to stop).
 
-## 🔄 How it works
+## How it works
 
 1. `stats_open()` → `shm_open("/pkt_sanitizer_stats")` + `mmap`. If the server is not running yet, it waits and tries again.
 2. Every 100 ms: `stats_snapshot()` takes the **process-shared mutex**, copies all counters, releases it.
@@ -19,7 +19,7 @@ Build: `make` → `build/pkt_monitor`. Run on the Pi: `./pkt_monitor` (Ctrl+C to
 
 It can be started before or after the server.
 
-## 🎬 Try it
+## Try it
 
 ```sh
 # window 1          # window 3            # window 2
@@ -30,4 +30,4 @@ To see the object itself: `ls -l /dev/shmem/pkt_sanitizer_stats`.
 
 ---
 
-➡️ **Next:** [tests/README.md](../tests/README.md), or back to the [reading order](../README.md#-read-in-this-order-beginners-start-here)
+**Next:** [tests/README.md](../tests/README.md), or back to the [reading order](../docs/batch/BATCH_MODE.md#read-in-this-order-beginners-start-here)

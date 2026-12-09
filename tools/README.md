@@ -1,6 +1,6 @@
-# tools/ · Laptop tools: simulator, leak checker, canary datasets, plots
+# tools/: Laptop tools: simulator, leak checker, canary datasets, plots
 
-[Main README](../README.md) · contract: [docs/INTERFACES.md](../docs/INTERFACES.md)
+[Main README](../README.md) | contract: [docs/INTERFACES.md](../docs/INTERFACES.md)
 
 These tools produce the evidence for **AT-2** (numbered packets), **AT-3**
 (0 canaries in any stored file), **AT-4** (0 decoys changed) and the plots
@@ -13,11 +13,26 @@ random tokens.
 | File | What it does |
 | --- | --- |
 | `vehicle_sim.py` | Fake vehicle fleet: MQTT / HTTP / UDP-JSON traffic with canaries and decoys, writes a manifest, serves `GET /raw` |
-| `check_leaks.py` | Scans stored pcaps (raw bytes + rebuilt TCP streams + UDP payloads) for canaries and changed decoys |
+| `check_leaks.py` | Scans stored pcaps (raw bytes + rebuilt TCP streams + UDP payloads + decoded CAN views) for canaries and changed decoys |
+| `can_sim.py` | Fake vehicle CAN bus (GNSS, driver card, OBD-II / UDS VIN over ISO-TP, seed/key, J1939) to SocketCAN (`--iface vcan0`), a USB slcan adapter (`--slcan /dev/ttyACM0`) or an slcan file for `privgw --can-tx`; writes a manifest |
+| `canlib.py` | CAN helpers shared by `can_sim.py`, `check_leaks.py` and `tests/gen_can_datasets.py`: `LINKTYPE_CAN_SOCKETCAN` records, slcan lines, ISO-TP and J1939 transport framing, the bench scenario, decoded views (ISO-TP / J1939 reassembly, signal text) for the leak check |
+| `can_linux_up.sh` | Root: `vcan0`, or a real `can0` with bit rate and listen-only on/off |
+| `can_rules.example` | Example `--can-rules` file: the built-in bench rules plus commented real-vehicle examples |
+| `pi/can_up.sh`, `pi/can_down.sh` | Pi 4 + Waveshare 2-CH CAN HAT: `MODE=check / selftest / desk / passive`, second supervisor, dashboard on `:8089` |
 | `gen_canary_pcaps.py` | Writes `tests/datasets/canary_*.pcap` + `.jsonl` (AT-3 / AT-4 offline) |
 | `pcaplib.py` | Shared pcap read / write, Ethernet/IPv4/TCP/UDP frame builder, TCP stream rebuild |
 | `plot_results.py` | PNG plots from `results/latency/` and the supervisor restart log |
 | `../tests/test_e2e.sh` | Replays every canary dataset through `privgw` under every policy, then `check_leaks.py` (`make host-test-e2e`) |
+
+CAN quick reference (details: [docs/hackathon/TEAM_TODO.md](../docs/hackathon/TEAM_TODO.md) Part 7b):
+
+```sh
+sudo sh tools/can_linux_up.sh vcan
+build/host/privgw --can vcan0 -o /tmp/pg_can &
+python3 tools/can_sim.py --iface vcan0 --cycles 100 --rate 500 --manifest can.jsonl
+python3 tools/check_leaks.py --manifest can.jsonl --policy standard /tmp/pg_can
+python3 tools/can_sim.py --slcan-file bench.slcan --cycles 200 --manifest bench.jsonl   # for --can-tx
+```
 
 Other tools in this folder belong to other work packages (`bench_sink.c`,
 `cpu_hog.c`, `at5_latency.sh`, `at6_fault_test.sh`, `at8_resmgr_test.sh`,

@@ -1,19 +1,19 @@
-# 🎤 08 · Demo script (about 5 minutes)
+# 08: Demo script (about 5 minutes)
 
-⬅️ [07 · Momentics](07_momentics.md) · 📚 [All docs](README.md)
+[07 | Momentics](07_momentics.md) | [All docs](../README.md)
 
 A tested order for showing the project to an audience, and where every requirement lives in the code.
 
 ---
 
-## 🧳 Before the audience arrives
+## Before the audience arrives
 
 - [ ] Pi connected with the cable and powered on for at least 1 minute; `ping -c 2 10.0.0.1` gets 2 replies.
 - [ ] Programs and captures copied to `/tmp` on the Pi ([06](06_run_on_the_pi.md), step 1). Do it again if the Pi rebooted.
 - [ ] `examples/01_real_capture_dns/input.pcap` open in Wireshark, packet **7** selected, Packet Details expanded.
 - [ ] Three terminal windows (or Momentics consoles): server, client, monitor.
 
-## 🎬 The demo, step by step
+## The demo, step by step
 
 | # | Time | Do | Say |
 | --- | --- | --- | --- |
@@ -27,13 +27,13 @@ A tested order for showing the project to an audience, and where every requireme
 | 8 | 30 s | Ctrl+C the server, run the client again | "It retries for 10 seconds, then stops with a clear message." |
 | 9 | opt. | Copy `/tmp/output_masked.pcap` back, open next to the input | "Proof outside our program: Wireshark shows the masked secrets." |
 
-🎭 **Live login variant:** record a login on `demo_web/` in front of the audience ([04 · Record with Wireshark](04_wireshark_recording.md), method B), then send that capture. Backup if it fails: `/tmp/web_demo.pcap 52 0`.
+**Live login variant:** record a login on `demo_web/` in front of the audience ([04: Record with Wireshark](04_wireshark_recording.md), method B), then send that capture. Backup if it fails: `/tmp/web_demo.pcap 52 0`.
 
 What to say about it: *"Over plain HTTP anyone on the path can read a login, as Wireshark just showed. Our QNX server removes the headers and masks the e-mail, password and cookie before the capture is stored or shared."*
 
 ---
 
-## 📍 Where each requirement is in the code
+## Where each requirement is in the code
 
 | # | Requirement | Where |
 | --- | --- | --- |
@@ -52,7 +52,7 @@ What to say about it: *"Over plain HTTP anyone on the path can read a login, as 
 
 (`client.c` = `pkt_client/src/client.c`, `server.c` and `layer_pipeline.c` = `pkt_server/src/…`, `pkt_*.{c,h}` = `common/…`, `monitor.c` = `pkt_monitor/src/monitor.c`.)
 
-## ❓ Questions people ask
+## Questions people ask
 
 | Question | Short answer |
 | --- | --- |
@@ -64,4 +64,4 @@ What to say about it: *"Over plain HTTP anyone on the path can read a login, as 
 
 ---
 
-➡️ **Next:** [09 · Troubleshooting](09_troubleshooting.md)
+**Next:** [09: Troubleshooting](09_troubleshooting.md)

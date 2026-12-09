@@ -1,38 +1,38 @@
-# 🦈 04 · Record your own capture with Wireshark
+# 04: Record your own capture with Wireshark
 
-⬅️ [03 · Build and test](03_build_and_test.md) · 📚 [All docs](README.md)
+[03 | Build and test](03_build_and_test.md) | [All docs](../README.md)
 
 The client reads **classic `.pcap` files with Ethernet headers**. This page shows how to make one that works the first time, and how to find the packet you want to show.
 
 ---
 
-## 📏 The 6 rules (or the client refuses the file, or masks nothing)
+## The 6 rules (or the client refuses the file, or masks nothing)
 
 | # | Rule | Why |
 | --- | --- | --- |
-| 1 | 💾 Save as **pcap**, not pcapng | The loader reads only the classic pcap format. Wireshark's default is pcapng |
-| 2 | 🔌 Record **one interface**, never **any** | "any" records *Linux cooked capture* frames, which have no Ethernet header to strip |
-| 3 | ✂️ Limit frames to **1514 bytes** (snaplen) | Loopback and network-card offloading can record huge frames. The client keeps only the first 9,216 bytes of a frame |
-| 4 | 🌐 Use **plain HTTP**, not HTTPS | HTTPS payload is encrypted, so there is nothing readable to mask |
-| 5 | 🙈 Use **fake** logins only | A capture keeps everything you typed, forever |
-| 6 | 📦 Keep it under about **2,000 packets** | One batch holds at most 2,048 frames / 1 MB; extra packets are left out. Under 64 KB is fine: the client repeats it |
+| 1 | Save as **pcap**, not pcapng | The loader reads only the classic pcap format. Wireshark's default is pcapng |
+| 2 | Record **one interface**, never **any** | "any" records *Linux cooked capture* frames, which have no Ethernet header to strip |
+| 3 | Limit frames to **1514 bytes** (snaplen) | Loopback and network-card offloading can record huge frames. The client keeps only the first 9,216 bytes of a frame |
+| 4 | Use **plain HTTP**, not HTTPS | HTTPS payload is encrypted, so there is nothing readable to mask |
+| 5 | Use **fake** logins only | A capture keeps everything you typed, forever |
+| 6 | Keep it under about **2,000 packets** | One batch holds at most 2,048 frames / 1 MB; extra packets are left out. Under 64 KB is fine: the client repeats it |
 
 Good interfaces on a laptop: `lo` (loopback, for the local demo sites), your Wi-Fi (`wlp…`), the cable to the Pi (`enp…`).
 
 ---
 
-## 🅰️ Method A · Automatic (one command, recommended first)
+## Method A: Automatic (one command, recommended first)
 
 ```sh
 sh tests/capture_loopback.sh my_capture.pcap
 ```
 
 It starts a tiny web server on `127.0.0.1:8080`, records `lo` with `dumpcap` (pcap, snaplen 1514), and sends a login form, Basic auth, a cookie, a password in a URL, a Bearer token and a UDP syslog line with an e-mail and a card number. Then it stops.
-Needs `python3`, `curl`, `nc` and the `wireshark` group (no `sudo`). Result: like [examples/06_real_loopback_curl](../examples/06_real_loopback_curl/).
+Needs `python3`, `curl`, `nc` and the `wireshark` group (no `sudo`). Result: like [examples/06_real_loopback_curl](../../examples/06_real_loopback_curl/).
 
 ---
 
-## 🅱️ Method B · By hand, with a browser (the live demo)
+## Method B: By hand, with a browser (the live demo)
 
 ### 1. Start a demo website (terminal 1)
 ```sh
@@ -49,7 +49,7 @@ Leave it running. It prints every request and what the server *should* mask.
 4. In the **Output** tab, set the format to **pcap** (if you save to a file here).
 5. Click **Start**. The packet list starts filling.
 
-💡 Traffic to `127.0.0.1` never leaves the laptop, so **Loopback: lo** is the right interface. Wi-Fi would show nothing.
+Traffic to `127.0.0.1` never leaves the laptop, so **Loopback: lo** is the right interface. Wi-Fi would show nothing.
 
 ### 3. Do something with fake data (browser)
 Open `http://127.0.0.1:8080/` and click **Sign in** in card **C1** (it is pre-filled with `alice@example.com` / `Secret123`).
@@ -85,7 +85,7 @@ If it says `pcapng` or `Linux cooked`, see rules 1 and 2.
 
 ---
 
-## 🅲 Method C · Real Ethernet between laptop and Pi
+## Method C: Real Ethernet between laptop and Pi
 
 With the cable plugged in (laptop `10.0.0.2`, Pi `10.0.0.1`):
 ```sh
@@ -100,7 +100,7 @@ You get real MAC addresses, ARP (rejected at L2) and ICMP (rejected at L4). The 
 
 ---
 
-## 📸 Screenshots for a report or demo (the "expected output")
+## Screenshots for a report or demo (the "expected output")
 
 For the packet you will show:
 1. **Packet Details** fully expanded (Ethernet II, Internet Protocol Version 4, TCP/UDP).
@@ -110,7 +110,7 @@ For the packet you will show:
 
 Later, put the client's console output next to these: every Ethernet, IPv4 and TCP/UDP field must match.
 
-## 🔁 Send it through the project and compare
+## Send it through the project and compare
 
 ```sh
 scp web_login_live.pcap qnxuser@10.0.0.1:/tmp/
@@ -123,4 +123,4 @@ Same packet No., same **HTML Form URL Encoded** view: now `email: *****@example.
 
 ---
 
-➡️ **Next:** [05 · Raspberry Pi setup](05_raspberry_pi_setup.md)
+**Next:** [05: Raspberry Pi setup](05_raspberry_pi_setup.md)

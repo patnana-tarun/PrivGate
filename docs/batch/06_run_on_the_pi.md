@@ -1,12 +1,12 @@
-# ▶️ 06 · Run it on the Pi (terminal)
+# ▶ 06: Run it on the Pi (terminal)
 
-⬅️ [05 · Raspberry Pi setup](05_raspberry_pi_setup.md) · 📚 [All docs](README.md)
+[05 | Raspberry Pi setup](05_raspberry_pi_setup.md) | [All docs](../README.md)
 
 The **server** starts first and waits. The **client** runs in a second window and prints the result. The **monitor** is optional, in a third window.
 
 ---
 
-## 📤 Step 1 · Copy the programs and captures to the Pi
+## Step 1: Copy the programs and captures to the Pi
 
 From the repository folder on the laptop (after `make`):
 ```sh
@@ -15,7 +15,7 @@ scp build/pkt_server build/pkt_client build/pkt_monitor \
 ```
 Password `qnxuser`. Repeat after every `make`, and after every Pi reboot (**`/tmp` is emptied at boot**).
 
-## 🖧 Step 2 · Start the server (window 1)
+## Step 2: Start the server (window 1)
 
 ```sh
 ssh qnxuser@10.0.0.1
@@ -29,7 +29,7 @@ It prints:
 ```
 Leave it running. If it says it **may not create public channels**, type `su` (password `root`) and start it again as root.
 
-## 📊 Step 3 · Start the monitor (window 3, optional)
+## Step 3: Start the monitor (window 3, optional)
 
 ```sh
 ssh qnxuser@10.0.0.1
@@ -37,7 +37,7 @@ ssh qnxuser@10.0.0.1
 ```
 It prints a line each time the server's statistics change. It never sends the server a message: it reads the shared memory. To see the object itself: `ls -l /dev/shmem/pkt_sanitizer_stats`.
 
-## 📨 Step 4 · Run the client (window 2)
+## Step 4: Run the client (window 2)
 
 ```sh
 ssh qnxuser@10.0.0.1
@@ -77,28 +77,28 @@ Compare the printed Ethernet, IPv4 and UDP fields with Wireshark's Packet Detail
 
 | Show | Command |
 | --- | --- |
-| 🔑 Masking | `/tmp/pkt_client /tmp/sample.pcap 2 0` |
-| 🗝️ Every secret type | `/tmp/pkt_client /tmp/secrets.pcap 10 0` |
-| 🚫 Every reject reason | `/tmp/pkt_client /tmp/malformed.pcap 12 0` |
-| 🌐 A browser login | `/tmp/pkt_client /tmp/web_login.pcap 26 0` |
-| 🧪 All 7 reasons in any capture | `/tmp/pkt_client /tmp/web_store.pcap 158 all` |
+| Masking | `/tmp/pkt_client /tmp/sample.pcap 2 0` |
+| Every secret type | `/tmp/pkt_client /tmp/secrets.pcap 10 0` |
+| Every reject reason | `/tmp/pkt_client /tmp/malformed.pcap 12 0` |
+| A browser login | `/tmp/pkt_client /tmp/web_login.pcap 26 0` |
+| All 7 reasons in any capture | `/tmp/pkt_client /tmp/web_store.pcap 158 all` |
 
-All captures and their expected numbers: [examples/README.md](../examples/README.md).
+All captures and their expected numbers: [examples/README.md](../../examples/README.md).
 
-## ⏱️ Step 5 · The 10-second timeout
+## Step 5: The 10-second timeout
 
 Press **Ctrl+C** in window 1 (server stops). Run the client again in window 2. It prints `server not available yet ... retrying` for 10 seconds, then `ERROR: cannot connect to server`. The monitor reports that the server is gone.
 
-## 📥 Step 6 · Bring the results back to Wireshark
+## Step 6: Bring the results back to Wireshark
 
 The client writes its two output files **in the same folder as the input capture** (here `/tmp`). On the laptop:
 ```sh
 scp qnxuser@10.0.0.1:/tmp/output_masked.pcap qnxuser@10.0.0.1:/tmp/output_stripped.pcap .
 wireshark output_masked.pcap &
 ```
-Open the input next to it; packet No. N is the same packet in both. See [04 · Record with Wireshark](04_wireshark_recording.md#-send-it-through-the-project-and-compare).
+Open the input next to it; packet No. N is the same packet in both. See [04: Record with Wireshark](04_wireshark_recording.md#send-it-through-the-project-and-compare).
 
-## 🖥️ No laptop? Run on the Pi alone (monitor + keyboard)
+## No laptop? Run on the Pi alone (monitor + keyboard)
 
 Log in as `qnxuser`, then split the screen with `screen`:
 1. `screen`, press Enter, then `/tmp/pkt_server` (top window).
@@ -108,4 +108,4 @@ Log in as `qnxuser`, then split the screen with `screen`:
 
 ---
 
-➡️ **Next:** [07 · Momentics](07_momentics.md) to do the same from the IDE, or the [code tour](../common/README.md)
+**Next:** [07: Momentics](07_momentics.md) to do the same from the IDE, or the [code tour](../../common/README.md)

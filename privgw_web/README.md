@@ -3,23 +3,49 @@
 `privgw-web` is a small HTTP/1.1 server (one C file, no libraries) that runs on
 the Pi next to the gateway and shows, live, what PrivGate is doing:
 
-- **RAW · on the laptop** vs **CLEAN · stored by PrivGate**, side by side. The
-  raw panel is fetched *by the browser* from the simulator on the laptop
-  (`GET /raw`); sensitive values are underlined in red. The clean panel is
-  `/dev/privgw/recent`, with every masked span (`***`) highlighted in green.
-- Status pill: gateway live / stalled / down, uptime, restart count. A restart
-  by `privgw-sup` makes the pill and the Restarts tile flash and shows a
-  notice for 8 s.
-- Policy buttons (lenient / standard / strict) that `POST /api/policy`.
-- Counters: packets, MB, masked total, AI catches, drops (bpf + ring), rejects,
-  restarts, files written; masks by type; AI catches (key name, length, score,
-  masked or flagged, **never the value**); latency p50 / p99 / max (µs), ML
-  time per token p50 / p99 (ns), a 2-minute p99 sparkline and the model name.
+- **Leak check.** The band at the top. For every message that appears on both
+  sides, each personal value the simulator planted is looked up in the stored
+  copy at the same offset, character by character, with the rules of
+  `tools/check_leaks.py`: a letter or digit (other than `0`) that survives
+  outside the part the policy may keep is a leak. It reads "0 of 836 personal
+  values from the last 203 messages compared reached the stored copy", and
+  counts apart the values that only a stricter policy has to mask. Without
+  canaries in `/raw` it falls back to searching for the highlighted values
+  verbatim.
+- **The tape.** One row per message: on the left as the bench sent it, on the
+  right as PrivGate stored it. The left side is fetched *by the browser* from
+  the simulator on the laptop (`GET /raw`), with every personal or secret value
+  in highlighter yellow. The right side is `/dev/privgw/recent`, with every
+  masked span (`***`) drawn as a solid bar and GPS digits that were zeroed
+  drawn hatched. Masks keep the value's length, so in the monospace font each
+  bar is exactly as wide as the value it replaces. The dark strip between the
+  two sides shows how many values were masked in that message.
+- **Pairing.** The gateway's `recent` list holds only the last 20 frames, so
+  the page keeps its own history of both sides (400 messages). A sent and a
+  stored message are a pair when `dst`, `src` and `len` agree and the texts are
+  equal except where the stored copy has `*`, or `0` over a digit. Masked
+  messages of the same shape look alike, so pairs are chosen closest in time
+  first, after taking out the clock offset between laptop and Pi (the median
+  of messages with only one candidate); a pair more than 2 s off that offset is
+  refused. Stored frames with no partner (replies, the dashboard's own
+  traffic on a loopback test) are hidden and counted; "Show all stored
+  frames" lists them.
+- Header: gateway live / stalled / down, uptime, restart count. A restart by
+  `privgw-sup` shows a notice for 8 s and flashes the restart counts.
+- Policy buttons (lenient / standard / strict) that `POST /api/policy`, with
+  a one-line description of what the selected policy masks.
+- Instruments: traffic (packets, rate, MB, drops bpf + ring, rejected frames,
+  restarts, files written); masks by type; model catches (key name, length,
+  score, masked or flagged, **never the value**); latency p50 / p99 / max
+  (µs), a 2-minute p99 sparkline, model time per token p50 / p99 (ns) and the
+  model name.
 
 The page polls `/api/stats` and `/api/recent` every 500 ms and `/raw` every
 second. Errors never break it: it keeps the last data, dims it and says why
 ("Gateway down", "Gateway stalled", "Simulator not reachable"). No external
-fonts, scripts or CDNs are used (the bench network is offline). Light and dark
+fonts, scripts or CDNs are used (the bench network is offline): the two
+typefaces, Archivo and Fragment Mono (SIL Open Font License 1.1, licence
+texts next to them), are served from `www/fonts/`. Light and dark
 themes follow the OS; add `?theme=dark` or `?theme=light` to force one (for
 the video).
 
@@ -47,7 +73,7 @@ warning and runs with normal scheduling.
 
 | Route | Answer |
 | --- | --- |
-| `GET /` and static files | `www/index.html`, `app.js`, `style.css`, `favicon.svg` |
+| `GET /` and static files | `www/index.html`, `app.js`, `style.css`, `favicon.svg`, `fonts/*.woff2` |
 | `GET /api/stats` | fresh contents of `DEV/stats` (≤ 64 KB) |
 | `GET /api/recent` | fresh contents of `DEV/recent` (≤ 64 KB) |
 | `GET /api/config` | `{"raw_url":"…","dev":"…"}` |
@@ -93,16 +119,28 @@ build/host/privgw-web -b 127.0.0.1 --dev /tmp/privgw --raw-url http://127.0.0.1:
 ```
 
 The mock reacts to policy changes (strict masks VINs and GPS fully, lenient only
-flags AI catches), and `--restart-every N` fakes a supervisor restart. With the
+flags AI catches), and `--restart-every N` fakes a supervisor restart. `--can`
+makes it look like `privgw --can` (`"link":"can"`): the **CAN bus** card
+(ids seen, ISO-TP diagnostics, J1939, wiped frames, bytes masked) takes the
+model card's place and the tape shows stored CAN frames as hex. On the Pi the
+CAN gateway has its own instance: `privgw-web -p 8089 --dev /dev/privgw_can`
+(started by `tools/pi/can_up.sh`). With the
 real gateway on Linux, use `privgw --state-dir /tmp/privgw` instead of the mock.
 
 ## Simulator `/raw` format
 
 The raw panel accepts a JSON array or `{"items":[…]}`, items like the
-`recent` ones: `{"t","proto","src","dst","len","text"}`, plus an optional
-`"secrets":["…"]` list of the exact sensitive substrings in `text` to underline.
-Without `secrets` the page falls back to underlining common keys (password,
-token, vin, lat/lon, email, Bearer …).
+`recent` ones: `{"t","proto","src","dst","len","text"}`. Two optional lists:
+
+- `"canaries":[{"type","start","secret","keep","policy_min"}]`: each planted
+  value, its offset in `text`, the `[from, to)` ranges inside it that a policy
+  may keep (GPS degrees and kept decimals, card last 4) and the
+  lowest policy that must mask it. `tools/vehicle_sim.py` sends these; the
+  leak check uses them.
+- `"secrets":["…"]`: exact sensitive substrings in `text` to highlight.
+
+Without either, the page highlights values under common keys (password,
+token, vin, lat/lon, email, Bearer …) and checks those verbatim.
 
 ## Security notes
 

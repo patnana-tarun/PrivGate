@@ -1,0 +1,26 @@
+# https://editorconfig.org - keeps LF endings and indentation consistent
+root = true
+
+[*]
+end_of_line = lf
+charset = utf-8
+insert_final_newline = true
+trim_trailing_whitespace = true
+
+[*.{c,h}]
+indent_style = space
+indent_size = 4
+
+[*.{py,sh}]
+indent_style = space
+indent_size = 4
+
+[*.{js,css,html,yml,yaml,json,cff}]
+indent_style = space
+indent_size = 2
+
+[{Makefile,*.mk}]
+indent_style = tab
+
+[*.md]
+trim_trailing_whitespace = false

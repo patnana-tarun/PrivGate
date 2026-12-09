@@ -1,0 +1,23 @@
+name: Feature or protocol request
+description: A new protocol, field type, platform or tool
+labels: [enhancement]
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What do you need, and why?
+      description: For a protocol or field, describe where the personal data sits (fake example bytes welcome).
+    validations:
+      required: true
+  - type: textarea
+    id: test
+    attributes:
+      label: How would we test it?
+      description: The canary (value that must never be stored) and the decoy (value that must stay readable).
+  - type: checkboxes
+    id: data
+    attributes:
+      label: Test data
+      options:
+        - label: Any example I attached uses fake data only
+          required: true

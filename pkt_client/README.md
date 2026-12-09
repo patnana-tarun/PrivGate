@@ -1,6 +1,6 @@
-# 📨 pkt_client/ · The QNX client
+# pkt_client/: The QNX client
 
-⬅️ [Main README](../README.md) · 🗂️ Code tour: [common](../common/README.md) → [pkt_server](../pkt_server/README.md) → **pkt_client** → [pkt_monitor](../pkt_monitor/README.md)
+[Main README](../README.md) | Code tour: [common](../common/README.md) → [pkt_server](../pkt_server/README.md) → **pkt_client** → [pkt_monitor](../pkt_monitor/README.md)
 
 **Why this folder exists:** this program turns a Wireshark capture into one big message, sends it, waits for the pulse, collects the result, shows what changed, and saves it for Wireshark.
 
@@ -10,11 +10,11 @@
 | `src/pcap_batch.c/.h` | Read `.pcap` files into a batch, grow it to 64 KB, break packets on purpose, write `.pcap` files |
 
 Build: `make` → `build/pkt_client`.
-Usage on the Pi: `./pkt_client <capture.pcap> [packet_no] [fault_count | all]` (details in [docs/06_run_on_the_pi.md](../docs/06_run_on_the_pi.md#the-arguments)).
+Usage on the Pi: `./pkt_client <capture.pcap> [packet_no] [fault_count | all]` (details in [docs/batch/06_run_on_the_pi.md](../docs/batch/06_run_on_the_pi.md#the-arguments)).
 
 ---
 
-## 🔄 What the client does
+## What the client does
 
 ![Client flowchart: read the capture, build the batch, inject faults, find the server within 10 s, register the pulse, send, wait, fetch, display, write, read statistics](../docs/images/client.png)
 
@@ -33,7 +33,7 @@ Usage on the Pi: `./pkt_client <capture.pcap> [packet_no] [fault_count | all]` (
 | 11 | Write `output_stripped.pcap` and `output_masked.pcap` **next to the input file** | `batch_write_pcap`, `batch_restore_headers` | – |
 | 12 | Read the server's statistics from shared memory (no message) | `print_shared_stats` | `shm_open`, `mmap` |
 
-## 📦 pcap_batch.c, the capture file helper
+## pcap_batch.c, the capture file helper
 
 | Function | Job |
 | --- | --- |
@@ -45,7 +45,7 @@ Usage on the Pi: `./pkt_client <capture.pcap> [packet_no] [fault_count | all]` (
 
 These have no QNX calls, so `tests/test_pipeline.c` uses them on the laptop.
 
-## 📤 The two output files
+## The two output files
 
 | File | Headers | Payload |
 | --- | --- | --- |
@@ -56,4 +56,4 @@ They are written in the folder of the input capture, because Momentics starts pr
 
 ---
 
-➡️ **Next:** [pkt_monitor/README.md](../pkt_monitor/README.md)
+**Next:** [pkt_monitor/README.md](../pkt_monitor/README.md)

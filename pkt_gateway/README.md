@@ -1,4 +1,4 @@
-# pkt_gateway/ · `privgw`, the streaming privacy gateway
+# pkt_gateway/: `privgw`, the streaming privacy gateway
 
 `privgw` captures Ethernet frames (live from `/dev/bpf` on QNX, `AF_PACKET` on
 Linux, or replayed from a pcap), checks each layer, masks personal data with
@@ -26,6 +26,10 @@ privgw-sup -- privgw -i genet0 -o /data/privgw -s 8M -k 10   # on the Pi, as roo
 | `capture_replay.c` | Classic pcap (both byte orders, µs/ns), `--speed max\|real`, lossless |
 | `capture_linux.c` | Live capture on Linux (`AF_PACKET`), loopback duplicates skipped, `PACKET_STATISTICS` drops |
 | `capture_bpf.c` | Live capture on QNX 8.0 io-sock (`/dev/bpf`, FreeBSD semantics), `BIOCGSTATS` drops |
+| `capture_can.c` | `--can SPEC` dispatcher, CAN record builder, slcan (Lawicel) adapter backend |
+| `capture_mcp2515.c`, `mcp2515.h` | Own MCP2515 driver for the Pi 4's SPI0 (BCM2711 registers, QNX `mmap_device_memory` / Linux `/dev/mem`): bit timing, listen-only mode, RX buffers, overflow drops, `--can-acker`, `--can-tx` self-test; refuses any board that is not a Pi 4 |
+| `capture_socketcan.c` | Linux SocketCAN (`CAN_RAW`, CAN FD, error frames, kernel drop counter) |
+| `capture_qnxcan.c` | QNX CAN driver `/dev/canN/rx0` (`devctl` raw frames); not passive, see the README's limits |
 | `gw_internal.h` | Private shared types: config, ring slot, stage, counters |
 | `gw_api.h` | Contract with the QNX service modules (read-only for the core) |
 | `resmgr_qnx.c`, `heartbeat_client.c` | `/dev/privgw/*` and the supervisor heartbeat (QNX services work package) |
@@ -127,6 +131,7 @@ make host-test-stream     # tests/test_stream.sh: every pcap x policy, fail-clos
                           # policy switch, live AF_PACKET capture in `unshare -rn`
 make host-test-lat        # pg_lat percentiles vs sorted reference
 make tsan-test            # stream test under ThreadSanitizer
+make host-test-can        # CAN: unit + fuzz + tests/test_can_stream.sh (replay, live slcan, vcan0)
 tools/golden.sh --check   # AT-1: outputs match tests/golden/replay.sha256
 tools/golden.sh --update  # after an intended rules / model change
 ```

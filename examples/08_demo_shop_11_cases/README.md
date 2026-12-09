@@ -1,14 +1,14 @@
-# 🛍️ 08 · The demo shop: 11 cases
+# 08: The demo shop: 11 cases
 
-⬅️ [All examples](../README.md)
+[All examples](../README.md)
 
 **In one line:** a recording of all 11 numbered cases of `demo_web/`, one per sanitizer feature.
 
-## 🤔 Why this example exists
+## Why this example exists
 
 Each case's URL starts with its number (`/c1/…` to `/c11/…`), so you can jump to any feature with one Wireshark filter. It is the complete backup for a feature-by-feature demo.
 
-## 📂 Files
+## Files
 
 | File | What it is |
 | --- | --- |
@@ -17,7 +17,7 @@ Each case's URL starts with its number (`/c1/…` to `/c11/…`), so you can jum
 | `output_stripped.pcap` | 409 frames, headers zeroed |
 | `laptop_run.txt` | The 3 layers of packet 52 (C1 login) |
 
-## 📋 Case → packet
+## Case → packet
 
 | Case | What it shows | Wireshark display filter | Packet No. |
 | --- | --- | --- | --- |
@@ -33,7 +33,7 @@ Each case's URL starts with its number (`/c1/…` to `/c11/…`), so you can jum
 | C10 | 7 edge cases (capitals, 3 in 1, not-secrets, card lengths…) | `http.request.uri contains "/c10/"` | 210 to 294, every 14 |
 | C11 | Clean page: nothing masked | `http.request.uri == "/c11/catalog"` | 306 |
 
-## ▶️ Run it
+## ▶ Run it
 
 ```sh
 build/test_pipeline examples/08_demo_shop_11_cases/web_demo.pcap 52 0  # laptop
@@ -41,14 +41,14 @@ build/test_pipeline examples/08_demo_shop_11_cases/web_demo.pcap 52 0  # laptop
 ```
 Change `52` to any packet No. from the table to show that case in full.
 
-## 🔍 What to look at (packet 52)
+## What to look at (packet 52)
 
 | | Payload |
 | --- | --- |
-| 📥 Input | `email=alice%40example.com&password=Secret123` |
-| 📤 Output | `email=*****%40example.com&password=*********` |
+| Input | `email=alice%40example.com&password=Secret123` |
+| Output | `email=*****%40example.com&password=*********` |
 
-## ✅ Expected result
+## Expected result
 
 ```
 [test] frames: 409  rejected: 0  masked fields: 81
@@ -56,4 +56,4 @@ Change `52` to any packet No. from the table to show that case in full.
 
 ---
 
-➡️ **Next:** [09_store_visit](../09_store_visit/README.md)
+**Next:** [09_store_visit](../09_store_visit/README.md)
