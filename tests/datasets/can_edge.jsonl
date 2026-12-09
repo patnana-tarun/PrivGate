@@ -1,0 +1,18 @@
+{"kind":"meta","generator":"tests/gen_can_datasets.py","proto":"CAN","note":"all data invented; secrets are checked in decoded CAN views"}
+{"kind":"canary","type":"vin","secret":"W3W02NF","proto":"CAN","can_id":"0x7E8","case":"orphan CF (lost FF)","id":"can_edge/00001"}
+{"kind":"canary","type":"vin","secret":"RR66KEJW3W02NF","proto":"CAN","can_id":"0x7E8","case":"out-of-sequence CF","id":"can_edge/00002"}
+{"kind":"canary","type":"vin","secret":"W3W02NF","proto":"CAN","can_id":"0x7E8","case":"CF after a gap","id":"can_edge/00003"}
+{"kind":"canary","type":"vin","secret":"8EYT3S2Y5UYEPF","proto":"CAN","can_id":"0x7E8","case":"late CF (N_Cr timeout)","id":"can_edge/00004"}
+{"kind":"canary","type":"vin","secret":"RR66KEJW3W02NF","proto":"CAN","can_id":"0x7E8","case":"UDS 62 F1 90 VIN CAN FD","id":"can_edge/00005"}
+{"kind":"canary","type":"vin","secret":"RR66KEJW3W02NF","proto":"CAN","can_id":"0x18DAF110","case":"UDS 62 F1 90 VIN 29-bit","id":"can_edge/00006"}
+{"kind":"canary","type":"vin","secret":"RR66KEJW3W02NF","proto":"CAN","can_id":"0x18EB0028","case":"J1939 65260 VIN via RTS/CTS","id":"can_edge/00007"}
+{"kind":"canary","type":"vin","secret":"UJW00LAF7BG2SF","proto":"CAN","can_id":"0x7E0","case":"UDS 2E F1 90 write VIN","id":"can_edge/00008"}
+{"kind":"canary","type":"malformed","secret":"LEN12SECRET!","proto":"CAN","can_id":"0x123","case":"len 12 without FD flag","id":"can_edge/00009"}
+{"kind":"canary","type":"malformed","secret":"RSVDSEC1","proto":"CAN","can_id":"0x124","case":"reserved byte set","id":"can_edge/00010"}
+{"kind":"canary","type":"malformed","secret":"XLFLAGS1","proto":"CAN","can_id":"0x125","case":"CAN XL flag","id":"can_edge/00011"}
+{"kind":"canary","type":"malformed","secret":"CUTREC","proto":"CAN","can_id":"0x126","case":"record shorter than len","id":"can_edge/00012"}
+{"kind":"canary","type":"malformed","secret":"FDLEN9XX9","proto":"CAN","can_id":"0x127","case":"FD length 9 is invalid","id":"can_edge/00013"}
+{"kind":"decoy","type":"can_speed","value":"speed_kph=87.40","proto":"CAN"}
+{"kind":"decoy","type":"can_odometer","value":"odometer_km=123456","proto":"CAN"}
+{"kind":"decoy","type":"can_unknown","value":"HVAC=ON ","proto":"CAN","policy_max":"standard"}
+{"kind":"decoy","type":"uds_sw_version","value":"SWV-4.2.1-NW","proto":"CAN"}

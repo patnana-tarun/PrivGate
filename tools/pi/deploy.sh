@@ -30,14 +30,19 @@ if command -v file >/dev/null 2>&1 && ! file build/privgw | grep -qi aarch64; th
 fi
 
 stage=$(mktemp -d 2>/dev/null || echo /tmp/privgw_stage.$$)
-mkdir -p "$stage/build/www" "$stage/tools/pi" "$stage/results" "$stage/out"
+mkdir -p "$stage/build/www" "$stage/tools/pi" "$stage/results" "$stage/out" "$stage/tests/datasets"
 cp build/privgw build/privgw-sup build/privgw-web build/bench_sink build/cpu_hog "$stage/build/"
-cp privgw_web/www/* "$stage/build/www/"
-for f in tools/at5_latency.sh tools/at6_fault_test.sh tools/at8_resmgr_test.sh tools/at9_soak.sh tools/pi/*.sh; do
+cp -R privgw_web/www/. "$stage/build/www/"
+for f in tools/at5_latency.sh tools/at6_fault_test.sh tools/at8_resmgr_test.sh tools/at9_soak.sh tools/pi/*.sh \
+         tools/can_rules.example; do
     tr -d '\r' < "$f" > "$stage/$f"
 done
+# CAN self-test traffic (MODE=selftest in tools/pi/can_up.sh) and its manifest
+for f in tests/datasets/can_bench.slcan tests/datasets/can_bench.jsonl; do
+    [ -f "$f" ] && tr -d '\r' < "$f" > "$stage/$f"
+done
 chmod +x "$stage"/build/* "$stage"/tools/*.sh "$stage"/tools/pi/*.sh 2>/dev/null
-chmod -x "$stage"/build/www/* 2>/dev/null
+find "$stage/build/www" -type f -exec chmod -x {} + 2>/dev/null
 
 echo "deploy: copying to $PI:$DEST ..."
 ssh $SSH_OPTS "$PI" "mkdir -p $DEST" || { echo "deploy: ssh failed (check the cable, the address, and: ssh $SSH_OPTS $PI)"; exit 1; }

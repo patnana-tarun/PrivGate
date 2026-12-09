@@ -229,6 +229,48 @@ void gw_recent_add(const gw_slot_t *slot, const pg_result_t *res)
     unlock(&recent_lock);
 }
 
+/* CAN: one recent item per record that carried data, shown as
+ * "ID#hex bytes |ascii|" (after masking, so it is clean). */
+void gw_can_recent_add(const gw_slot_t *slot, const pg_can_result_t *res)
+{
+    pg_can_hdr_t hdr;
+    if (pg_can_parse(slot->data, slot->caplen, &hdr) != 0 || hdr.len == 0 || hdr.err) {
+        return;
+    }
+    recent_item_t item;
+    const uint8_t *data = slot->data + PG_CAN_HDR_LEN;
+    item.t = frame_time(slot->ts_sec, slot->ts_usec);
+    snprintf(item.proto, sizeof(item.proto), "%s%s",
+             pg_can_kind_name((pg_can_kind_t)res->kind), hdr.fd ? "/FD" : "");
+    if (hdr.ext) {
+        snprintf(item.src, sizeof(item.src), "0x%08X", (unsigned)hdr.id);
+    } else {
+        snprintf(item.src, sizeof(item.src), "0x%03X", (unsigned)hdr.id);
+    }
+    snprintf(item.dst, sizeof(item.dst), "%.23s", g_gw.source);
+    item.len   = hdr.len;
+    item.masks = res->masked_fields;
+    item.ai    = 0;
+    size_t pos = 0;
+    for (uint32_t index = 0; index < hdr.len && pos + 4 < sizeof(item.text); index++) {
+        pos += (size_t)snprintf(item.text + pos, sizeof(item.text) - pos, "%02X ", data[index]);
+    }
+    if (pos + 3 < sizeof(item.text)) {
+        item.text[pos++] = '|';
+        for (uint32_t index = 0; index < hdr.len && pos + 2 < sizeof(item.text); index++) {
+            uint8_t c = data[index];
+            item.text[pos++] = (c >= 0x20 && c <= 0x7E) ? (char)c : '.';
+        }
+        item.text[pos++] = '|';
+    }
+    item.text[pos < sizeof(item.text) ? pos : sizeof(item.text) - 1] = '\0';
+
+    lock(&recent_lock);
+    recent[recent_total % GW_RECENT_MAX] = item;
+    recent_total++;
+    unlock(&recent_lock);
+}
+
 void gw_ai_add(uint32_t ts_sec, uint32_t ts_usec, const uint8_t *key,
                uint32_t key_len, uint32_t value_len, double score, int masked)
 {
@@ -339,6 +381,26 @@ size_t gw_stats_json(char *buf, size_t size)
     jb_cstring(&jb, g_gw.mode != NULL ? g_gw.mode : "");
     jb_printf(&jb, ",\"iface\":");
     jb_cstring(&jb, g_gw.source);
+    jb_printf(&jb, ",\"link\":\"%s\"", gw_is_can() ? "can" : "ethernet");
+    if (gw_is_can()) {
+        const pg_can_counts_t *can = &json_snap.can;
+        jb_printf(&jb, ",\"can\":{\"frames\":%llu,\"ids_seen\":%llu,\"ext\":%llu,\"fd\":%llu,"
+                  "\"rtr\":%llu,\"isotp_msgs\":%llu,\"isotp_errors\":%llu,\"j1939_tp\":%llu,"
+                  "\"masked_bytes\":%llu,\"unknown_wiped\":%llu,\"malformed\":%llu,"
+                  "\"error_frames\":%llu,\"kinds\":{\"raw\":%llu,\"isotp\":%llu,\"j1939\":%llu},"
+                  "\"listen_only\":%d}",
+                  (unsigned long long)can->frames, (unsigned long long)can->ids_seen,
+                  (unsigned long long)can->ext_ids, (unsigned long long)can->fd_frames,
+                  (unsigned long long)can->rtr_frames, (unsigned long long)can->isotp_msgs,
+                  (unsigned long long)can->isotp_errors, (unsigned long long)can->j1939_tp_msgs,
+                  (unsigned long long)can->masked_bytes, (unsigned long long)can->unknown_wiped,
+                  (unsigned long long)(can->malformed + atomic_load(&g_gw.rejects_l2)),
+                  (unsigned long long)can->by_kind[PG_CAN_KIND_ERROR],
+                  (unsigned long long)can->by_kind[PG_CAN_KIND_RAW],
+                  (unsigned long long)can->by_kind[PG_CAN_KIND_ISOTP],
+                  (unsigned long long)can->by_kind[PG_CAN_KIND_J1939],
+                  g_gw.cfg.can_spec != NULL ? g_gw.cfg.can_opts.listen_only : -1);
+    }
     jb_printf(&jb, ",\"pkts\":%llu,\"bytes\":%llu,\"drops_bpf\":%llu,\"drops_ring\":%llu,",
               (unsigned long long)atomic_load(&g_gw.pkts),
               (unsigned long long)atomic_load(&g_gw.bytes),

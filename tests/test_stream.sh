@@ -229,6 +229,7 @@ echo "[stream] binary: $PRIVGW   work: $WORK"
 echo "[stream] 1. replay every dataset under every policy"
 for pcap in tests/sample.pcap tests/datasets/*.pcap; do
     name=$(basename "$pcap" .pcap)
+    case "$name" in can_*) continue ;; esac   # CAN: tests/test_can_stream.sh
     for policy in lenient standard strict; do
         out="$WORK/replay/$name.$policy"
         mkdir -p "$out"

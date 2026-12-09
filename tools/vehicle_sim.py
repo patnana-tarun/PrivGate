@@ -388,9 +388,16 @@ class Simulator:
             self._manifest(d)
         self.factory.decoy_samples.clear()
         text = "".join(chr(b) if 32 <= b < 127 else "." for b in msg.buf[:RAW_TEXT_MAX])
+        # The canaries in view go with the message, so the dashboard can run
+        # the same per-character check as check_leaks.py on the stored copy
+        # (masks keep the length, so offsets line up). Their values are
+        # already in `text`; this adds positions and policy, nothing new.
+        canaries = [{"type": c["type"], "start": c["start"], "secret": c["secret"],
+                     "keep": c["keep"] or [], "policy_min": c["policy_min"]}
+                    for c in msg.canaries if c["start"] + len(c["secret"]) <= RAW_TEXT_MAX]
         with self.raw_lock:
             self.raw.append({"t": round(time.time(), 3), "proto": proto, "dst": dst,
-                             "len": len(msg), "text": text})
+                             "len": len(msg), "text": text, "canaries": canaries})
 
     # -- protocol senders
     def _mqtt_hello(self, link: TcpLink, v: Vehicle) -> None:

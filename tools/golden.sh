@@ -39,6 +39,7 @@ echo "# privgw replay outputs: sha256  dataset.policy   (model: ${model:-unknown
 
 for pcap in tests/sample.pcap tests/datasets/*.pcap; do
     name=$(basename "$pcap" .pcap)
+    case "$name" in can_*) continue ;; esac   # CAN: tests/test_can_stream.sh
     for policy in lenient standard strict; do
         out="$TMP/$name.$policy"
         mkdir -p "$out"

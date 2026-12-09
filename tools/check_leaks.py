@@ -26,6 +26,10 @@ For every canary it checks
               after a split segment, which (1) cannot see.
 For every decoy it counts `value` in the rebuilt streams + UDP payloads;
 fewer than "count" (default 1) -> decoy changed.
+CAN captures (link type 227, tools/canlib.py): every frame's data, every
+ISO-TP and J1939 TP message REASSEMBLED (a VIN is never contiguous in raw
+CAN bytes) and text for the known signals ("lat=48.1371543", "seed=...")
+are searched as well, and count for the decoys.
 
 --policy (default standard) skips canaries with "policy_min" above it and
 decoys with "policy_max" below it (order: lenient < standard < strict).
@@ -51,6 +55,7 @@ from typing import Dict, List, Optional, Set, Tuple
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from pcaplib import parse_pcap_bytes, rebuild_streams  # noqa: E402
+from canlib import LINKTYPE_CAN, decode_views  # noqa: E402
 
 POLICIES = {"lenient": 0, "standard": 1, "strict": 2}
 
@@ -275,12 +280,16 @@ def main() -> int:
             elif parsed.truncated:
                 file_notes.append(f"{path}: truncated last record (tolerated)")
             records.extend(parsed.records)
-    streams, udp = rebuild_streams(records)
+    can_records = [r for r in records if r.linktype == LINKTYPE_CAN]
+    streams, udp = rebuild_streams([r for r in records if r.linktype != LINKTYPE_CAN])
+    can_views = decode_views(can_records) if can_records else []
     # streams and UDP payloads first so a hit is reported with its flow
     for stream in streams:
         finder.feed(bytes(stream.data), f"tcp {stream.flow}")
     for pkt in udp:
         finder.feed(pkt.payload, f"udp {pkt.flow}")
+    for label, view in can_views:
+        finder.feed(view, label)
     for path, blob in raw_blobs:
         finder.feed(blob, f"file {path}")
     found = finder.found
@@ -344,7 +353,9 @@ def main() -> int:
     for d in decoys:
         expected[d["value"]] += int(d.get("count", 1))
         dtypes[d["value"]] = d.get("type", "?")
-    blobs = [bytes(s.data) for s in streams] + [p.payload for p in udp]
+    blobs = [bytes(s.data) for s in streams] + [p.payload for p in udp] + \
+        [view for label, view in can_views if label.startswith(("signal", "isotp", "j1939"))
+         or label.startswith("can ")]
     if not blobs:                       # e.g. --zero-headers output: raw bytes only
         blobs = [b for _, b in raw_blobs]
     decoy_rows = []
@@ -362,6 +373,7 @@ def main() -> int:
         "ok": ok, "policy": args.policy, "manifests": args.manifest,
         "files": len(pcaps) + len(others), "bytes": total_bytes,
         "frames": len(records), "tcp_streams": len(streams), "udp_packets": len(udp),
+        "can_frames": len(can_records),
         "canaries_total": len(canaries_all), "canaries_checked": len(canaries),
         "canaries_skipped_by_policy": len(canaries_all) - len(canaries),
         "leaked": len(leaks), "positional": pos_stats,
@@ -378,7 +390,9 @@ def main() -> int:
     if not args.quiet:
         print(f"check_leaks: policy {args.policy}, {report['files']} file(s), "
               f"{total_bytes / 1e6:.1f} MB, {len(records)} frames, {len(streams)} TCP "
-              f"streams, {len(udp)} UDP packets ({report['seconds']} s)")
+              f"streams, {len(udp)} UDP packets"
+              f"{f', {len(can_records)} CAN frames' if can_records else ''} "
+              f"({report['seconds']} s)")
         for note in file_notes:
             print("  note:", note)
         print(f"  {'canary type':<18}{'checked':>8}{'leaked':>8}{'full':>6}"

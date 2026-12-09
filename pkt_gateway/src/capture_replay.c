@@ -5,8 +5,9 @@
  * the same pipeline as live capture.
  *
  *   - both byte orders, microsecond and nanosecond timestamps
- *   - Ethernet link type only (pcapng and "any"-interface captures are
- *     refused with a hint, like pkt_client's pcap_batch.c)
+ *   - Ethernet (1) or CAN (227, LINKTYPE_CAN_SOCKETCAN) link type; pcapng
+ *     and "any"-interface captures are refused with a hint, like
+ *     pkt_client's pcap_batch.c. The pipeline branches on cap->linktype.
  *   - --speed max : as fast as the pipeline takes them (lossless: the
  *                   capture thread waits while the ring is full)
  *   - --speed real: frames are released at their recorded pace; the wait
@@ -29,6 +30,7 @@
 #define PCAP_MAGIC_NSEC_SWAP   0x4D3CB2A1u
 #define PCAPNG_MAGIC           0x0A0D0D0Au
 #define LINKTYPE_ETHERNET      1u
+#define LINKTYPE_CAN_SOCKETCAN 227u
 #define LINKTYPE_LINUX_SLL     113u
 #define LINKTYPE_LINUX_SLL2    276u
 #define PCAP_MAX_RECORD_BYTES  262144u
@@ -192,18 +194,20 @@ int capture_open_replay(capture_t *cap, const char *path, int speed_real)
         goto failed;
     }
     uint32_t link = replay->swap ? swap_u32(header[5]) : header[5];
-    if ((link & 0xFFFFu) != LINKTYPE_ETHERNET) {
+    link &= 0xFFFFu;                             /* upper bits: FCS info    */
+    if (link != LINKTYPE_ETHERNET && link != LINKTYPE_CAN_SOCKETCAN) {
         if (link == LINKTYPE_LINUX_SLL || link == LINKTYPE_LINUX_SLL2) {
             fprintf(stderr, "[replay] '%s' was captured on the 'any' interface "
                     "(no Ethernet headers); capture on one interface\n", path);
         } else {
-            fprintf(stderr, "[replay] '%s': link type %u is not Ethernet (1)\n",
-                    path, link);
+            fprintf(stderr, "[replay] '%s': link type %u is not Ethernet (1) "
+                    "or CAN (227)\n", path, link);
         }
         goto failed;
     }
 
     cap->kind         = "replay";
+    cap->linktype     = link;
     cap->lossless     = 1;
     cap->next         = replay_next;
     cap->kernel_drops = replay_drops;

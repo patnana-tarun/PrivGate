@@ -10,7 +10,9 @@
 GW_DIR      := pkt_gateway/src
 GW_CORE_SRC := $(GW_DIR)/privgw.c $(GW_DIR)/gw_pipeline.c $(GW_DIR)/gw_state.c \
                $(GW_DIR)/pcap_roll.c $(GW_DIR)/capture_replay.c \
-               $(GW_DIR)/capture_linux.c $(GW_DIR)/capture_bpf.c
+               $(GW_DIR)/capture_linux.c $(GW_DIR)/capture_bpf.c \
+               $(GW_DIR)/capture_can.c $(GW_DIR)/capture_socketcan.c \
+               $(GW_DIR)/capture_qnxcan.c $(GW_DIR)/capture_mcp2515.c
 # Service modules (QNX-services work package) if present; weak stubs otherwise.
 GW_SVC_SRC  := $(wildcard $(GW_DIR)/resmgr_qnx.c) $(wildcard $(GW_DIR)/heartbeat_client.c) \
                $(GW_DIR)/svc_stubs.c

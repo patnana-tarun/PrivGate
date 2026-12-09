@@ -8,6 +8,7 @@
  *   GPS              3 decimals       2 decimals       mask all digits
  *   ML detector      flag only, 0.50  mask, 0.50       mask, 0.30
  *   TLS payloads     keep             keep             wipe
+ *   CAN unknown ids  keep             keep             wipe (allow-list)
  *
  * Passwords, tokens, e-mails, phones, cards and ids are masked by every
  * policy. Pure C99, no OS calls.
@@ -18,9 +19,9 @@
 #include "pg_policy.h"
 
 static const pg_policy_t builtin_policies[PG_POLICY_COUNT] = {
-    { PG_POLICY_LENIENT,  PG_VIN_KEEP_WMI, 3,               PG_ML_FLAG_ONLY, 0.50, 0 },
-    { PG_POLICY_STANDARD, PG_VIN_KEEP_WMI, 2,               PG_ML_MASK,      0.50, 0 },
-    { PG_POLICY_STRICT,   PG_VIN_MASK_ALL, PG_GPS_MASK_ALL, PG_ML_MASK,      0.30, 1 },
+    { PG_POLICY_LENIENT,  PG_VIN_KEEP_WMI, 3,               PG_ML_FLAG_ONLY, 0.50, 0, 0 },
+    { PG_POLICY_STANDARD, PG_VIN_KEEP_WMI, 2,               PG_ML_MASK,      0.50, 0, 0 },
+    { PG_POLICY_STRICT,   PG_VIN_MASK_ALL, PG_GPS_MASK_ALL, PG_ML_MASK,      0.30, 1, 1 },
 };
 
 static const char *const policy_names[PG_POLICY_COUNT] = { "lenient", "standard", "strict" };

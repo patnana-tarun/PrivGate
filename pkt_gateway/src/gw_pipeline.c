@@ -25,6 +25,16 @@
  *   bytes after the IP packet (Ethernet padding / trailer) are always zeroed
  * --zero-headers additionally zeroes L2-L4 headers (rejected frames: all).
  * The writer zeroes the whole slot after writing it, before freeing it.
+ *
+ * CAN link (g_gw.linktype 227, LINKTYPE_CAN_SOCKETCAN records):
+ *   L2 validates the 8-byte CAN header (pg_can_parse); a bad record keeps
+ *      the header and loses its data (all of it if < 8 bytes)
+ *   L3 has nothing to do (no IP)
+ *   L4 runs pg_can_sanitize(): ISO-TP / UDS / OBD-II VIN, J1939, per-id
+ *      rules, strict allow-list. Truncated records lose their data.
+ *   The ISO-TP and J1939 state lives in the L4 thread, which sees the
+ *   frames in capture order, so multi-frame messages are masked as they
+ *   stream through and nothing is patched after it was written.
  * ----------------------------------------------------------------------------
  */
 #if defined(__linux__) && !defined(_GNU_SOURCE)
@@ -61,6 +71,41 @@ uint64_t gw_now_wall_ns(void)
         return 0;
     }
     return (uint64_t)now.tv_sec * 1000000000ull + (uint64_t)now.tv_nsec;
+}
+
+/* --can-rules FILE: replace the built-in bench rules (pg_can_rules_parse).
+ * Returns 0 or -1 (message printed). */
+static int gw_load_can_rules(const char *path)
+{
+    FILE *file = fopen(path, "r");
+    if (file == NULL) {
+        fprintf(stderr, "[privgw] cannot open --can-rules '%s': %s\n", path, strerror(errno));
+        return -1;
+    }
+    static char text[16384];
+    size_t got = fread(text, 1, sizeof(text) - 1, file);
+    int too_big = !feof(file);
+    if (fclose(file) != 0) {
+        fprintf(stderr, "[privgw] fclose '%s': %s\n", path, strerror(errno));
+    }
+    if (too_big) {
+        fprintf(stderr, "[privgw] --can-rules '%s' is larger than %zu bytes\n",
+                path, sizeof(text) - 1);
+        return -1;
+    }
+    text[got] = '\0';
+    pg_can_rules_clear(g_gw.can_state);
+    int added = pg_can_rules_parse(g_gw.can_state, text);
+    if (added < 0) {
+        fprintf(stderr, "[privgw] --can-rules '%s': line %d is not "
+                "\"<id> [ext|std] safe|gps_e7|wipe|id|token [start [len]]\"\n",
+                path, -added);
+        return -1;
+    }
+    if (!g_gw.cfg.quiet) {
+        printf("[privgw] %d CAN rule(s) from %s\n", added, path);
+    }
+    return 0;
 }
 
 static void check_pthread(int result, const char *what)
@@ -359,6 +404,18 @@ static void *layer2_thread(void *argument)
     while (wait_for_input(GW_ST_L2, next, &available, NULL)) {
         for (; next < available; next++) {
             gw_slot_t *slot = &g_gw.ring[next & g_gw.ring_mask];
+            if (gw_is_can()) {
+                pg_can_hdr_t hdr;
+                if (pg_can_parse(slot->data, slot->caplen, &hdr) != 0) {
+                    slot->verdict = GW_V_L2;
+                    slot->status  = (uint8_t)FRAME_ERR_TOO_SHORT;
+                    atomic_fetch_add_explicit(&g_gw.rejects_l2, 1, memory_order_relaxed);
+                    wipe_from(slot, slot->caplen < PG_CAN_HDR_LEN ? 0 : PG_CAN_HDR_LEN);
+                }
+                stage_publish(GW_ST_L2, next + 1);
+                bump_alive(GW_ST_L2);
+                continue;
+            }
             frame_status_t status = layer2_parse(slot->data, slot->caplen, &slot->layers);
             if (status != FRAME_OK) {
                 slot->verdict = GW_V_L2;
@@ -382,7 +439,7 @@ static void *layer3_thread(void *argument)
     while (wait_for_input(GW_ST_L3, next, &available, NULL)) {
         for (; next < available; next++) {
             gw_slot_t *slot = &g_gw.ring[next & g_gw.ring_mask];
-            if (slot->verdict == GW_V_OK) {
+            if (slot->verdict == GW_V_OK && !gw_is_can()) {
                 frame_status_t status = layer3_parse(slot->data, slot->caplen,
                                                      slot->wirelen, &slot->layers);
                 if (status != FRAME_OK) {
@@ -435,9 +492,35 @@ static void l4_test_stall(void)
     }
 }
 
+/* CAN record that passed L2: the CAN sanitizer (pg_can.c). */
+static void l4_process_can(gw_slot_t *slot)
+{
+    if (slot->caplen < slot->wirelen) {
+        l4_local.rejects_trunc++;                   /* cannot see it all    */
+        wipe_from(slot, PG_CAN_HDR_LEN);
+        return;
+    }
+    int policy = atomic_load_explicit(&g_gw.policy_id, memory_order_relaxed);
+    if (policy < 0 || policy >= PG_POLICY_COUNT) {
+        policy = PG_POLICY_STANDARD;
+    }
+    uint64_t ts_ns = (uint64_t)slot->ts_sec * 1000000000ull + (uint64_t)slot->ts_usec * 1000ull;
+    pg_can_result_t result = pg_can_sanitize(g_gw.can_state, &g_gw.policies[policy],
+                                             &l4_local.counts, &l4_local.can,
+                                             slot->data, slot->caplen, ts_ns);
+    if (result.wiped) {
+        atomic_fetch_add_explicit(&g_gw.wiped, 1, memory_order_relaxed);
+    }
+    gw_can_recent_add(slot, &result);
+}
+
 /* Layer 4 + rules + ML for one frame that passed L2 and L3. */
 static void l4_process(gw_slot_t *slot, pg_rules_ctx_t *ctx)
 {
+    if (gw_is_can()) {
+        l4_process_can(slot);
+        return;
+    }
     frame_layers_t *layers = &slot->layers;
     frame_status_t status = layer4_parse(slot->data, slot->caplen, layers);
     if (status != FRAME_OK) {
@@ -621,6 +704,15 @@ int gw_pipeline_alloc(void)
         fprintf(stderr, "[privgw] cannot create the flow table\n");
         return -1;
     }
+    g_gw.can_state = pg_can_state_create();
+    if (g_gw.can_state == NULL) {
+        fprintf(stderr, "[privgw] cannot create the CAN state\n");
+        return -1;
+    }
+    if (g_gw.cfg.can_rules != NULL && gw_load_can_rules(g_gw.cfg.can_rules) != 0) {
+        return -1;
+    }
+    roll_set_linktype(g_gw.linktype);
     if (g_gw.cfg.lat_csv != NULL) {
         g_gw.lat_samples = calloc(GW_LAT_CSV_MAX, sizeof(uint32_t));
         if (g_gw.lat_samples == NULL) {
@@ -712,6 +804,8 @@ void gw_pipeline_free(void)
         pg_flow_table_destroy(flow_table);
         flow_table = NULL;
     }
+    pg_can_state_destroy(g_gw.can_state);
+    g_gw.can_state = NULL;
     free(g_gw.lat_samples);
     g_gw.lat_samples = NULL;
 }

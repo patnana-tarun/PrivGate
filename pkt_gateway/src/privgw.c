@@ -6,6 +6,9 @@
  *
  *   privgw -r tests/sample.pcap -o out --policy strict
  *   privgw -i genet0 -o /data/privgw -s 8M -k 10      (QNX, as root)
+ *   privgw --can mcp2515:0 -o /data/privgw_can        (QNX, Pi 4 + CAN HAT)
+ *   privgw --can vcan0 -o /tmp/pg_can                 (Linux SocketCAN)
+ *   privgw -r tests/datasets/can_bench.pcap -o out    (CAN replay, link 227)
  *
  * main() parses the options, opens the capture, allocates everything once
  * (ring, tap, writer buffer, latency samples), starts the 5 pipeline
@@ -51,9 +54,23 @@ static void on_stall_signal(int signo)
 static void usage(FILE *out)
 {
     fprintf(out,
-        "usage: privgw (-i IFNAME | -r FILE.pcap) [options]\n"
+        "usage: privgw (-i IFNAME | --can SPEC | -r FILE.pcap) [options]\n"
         "  -i IFNAME            live capture (QNX: /dev/bpf, Linux: AF_PACKET)\n"
-        "  -r FILE.pcap         replay a classic pcap through the same pipeline\n"
+        "  --can SPEC           live CAN capture, SPEC is one of\n"
+        "                         vcan0 | can0        Linux SocketCAN\n"
+        "                         /dev/can1/rx0       QNX CAN driver (can-mcp2515 -m raw)\n"
+        "                         mcp2515:0 | :1      MCP2515 on SPI0 CE0/CE1 (Pi 4 HAT)\n"
+        "                         slcan:/dev/ttyACM0  slcan adapter (QNX: /dev/serusb1)\n"
+        "  --can-bitrate N      CAN bit rate (default 500000)\n"
+        "  --can-osc HZ         MCP2515 crystal (default 16000000)\n"
+        "  --spi-div N          SPI0 clock divider, even 2..65534 (default 64)\n"
+        "  --can-active         allow the controller to ACK (default: listen-only)\n"
+        "  --can-rules FILE     per-id CAN rules, replace the built-in bench rules\n"
+        "  --can-acker N        mcp2515: other HAT channel N ACKs frames (2-node desk bus)\n"
+        "  --can-tx FILE        mcp2515 self-test: other channel sends FILE (slcan lines,\n"
+        "                       tools/can_sim.py --slcan-file); needs --can-active\n"
+        "  --can-tx-rate N      --can-tx frames per second (default 200)\n"
+        "  -r FILE.pcap         replay a classic pcap (Ethernet or CAN 227)\n"
         "  --speed max|real     replay pace (default max)\n"
         "  -o DIR               output folder for clean pcaps (default ./privgw_out)\n"
         "  -s SIZE              rotate after SIZE bytes, K/M/G suffix (default 8M)\n"
@@ -136,6 +153,13 @@ static int parse_args(int argc, char **argv)
     cfg->prio_wr      = 12;
     cfg->prio_rm      = 15;
     cfg->ring_slots   = GW_DEFAULT_RING;
+    cfg->can_opts.bitrate     = 500000;
+    cfg->can_opts.osc_hz      = 16000000;
+    cfg->can_opts.spi_div     = 64;
+    cfg->can_opts.listen_only = 1;
+    cfg->can_opts.acker_ch    = -1;
+    cfg->can_opts.tx_rate     = 200;
+    int out_set = 0, dev_set = 0, state_set = 0;
 #ifdef __QNX__
     cfg->dev_dir      = "/dev/privgw";
     cfg->state_dir    = NULL;
@@ -163,6 +187,8 @@ static int parse_args(int argc, char **argv)
             cfg->promisc = 1; takes_value = 0;
         } else if (strcmp(option, "--replay-lossy") == 0) {
             cfg->replay_lossy = 1; takes_value = 0;
+        } else if (strcmp(option, "--can-active") == 0) {
+            cfg->can_opts.listen_only = 0; takes_value = 0;
         } else if (value == NULL) {
             fprintf(stderr, "privgw: option %s needs a value (or is unknown)\n", option);
             return -1;
@@ -170,6 +196,42 @@ static int parse_args(int argc, char **argv)
             cfg->iface = value;
         } else if (strcmp(option, "-r") == 0) {
             cfg->replay_path = value;
+        } else if (strcmp(option, "--can") == 0) {
+            cfg->can_spec = value;
+        } else if (strcmp(option, "--can-rules") == 0) {
+            cfg->can_rules = value;
+        } else if (strcmp(option, "--can-tx") == 0) {
+            cfg->can_opts.tx_file = value;
+        } else if (strcmp(option, "--can-acker") == 0) {
+            if (parse_int(value, 0, 1, &number) != 0) {
+                fprintf(stderr, "privgw: --can-acker must be 0 or 1\n");
+                return -1;
+            }
+            cfg->can_opts.acker_ch = (int)number;
+        } else if (strcmp(option, "--can-tx-rate") == 0) {
+            if (parse_int(value, 1, 5000, &number) != 0) {
+                fprintf(stderr, "privgw: --can-tx-rate must be 1..5000\n");
+                return -1;
+            }
+            cfg->can_opts.tx_rate = (uint32_t)number;
+        } else if (strcmp(option, "--can-bitrate") == 0) {
+            if (parse_int(value, 10000, 1000000, &number) != 0) {
+                fprintf(stderr, "privgw: --can-bitrate must be 10000..1000000\n");
+                return -1;
+            }
+            cfg->can_opts.bitrate = (uint32_t)number;
+        } else if (strcmp(option, "--can-osc") == 0) {
+            if (parse_int(value, 1000000, 40000000, &number) != 0) {
+                fprintf(stderr, "privgw: --can-osc must be 1000000..40000000 Hz\n");
+                return -1;
+            }
+            cfg->can_opts.osc_hz = (uint32_t)number;
+        } else if (strcmp(option, "--spi-div") == 0) {
+            if (parse_int(value, 2, 65534, &number) != 0 || (number & 1)) {
+                fprintf(stderr, "privgw: --spi-div must be even, 2..65534\n");
+                return -1;
+            }
+            cfg->can_opts.spi_div = (uint32_t)number;
         } else if (strcmp(option, "--speed") == 0) {
             if (strcmp(value, "max") == 0) {
                 cfg->speed_real = 0;
@@ -181,6 +243,7 @@ static int parse_args(int argc, char **argv)
             }
         } else if (strcmp(option, "-o") == 0) {
             cfg->out_dir = value;
+            out_set = 1;
         } else if (strcmp(option, "-s") == 0) {
             if (parse_size(value, &cfg->rotate_bytes) != 0) {
                 fprintf(stderr, "privgw: bad size '%s' (e.g. 512K, 8M, 1G; >= 1K)\n", value);
@@ -221,8 +284,10 @@ static int parse_args(int argc, char **argv)
             cfg->ring_slots = (uint32_t)number;
         } else if (strcmp(option, "--dev") == 0) {
             cfg->dev_dir = strcmp(value, "none") == 0 ? NULL : value;
+            dev_set = 1;
         } else if (strcmp(option, "--state-dir") == 0) {
             cfg->state_dir = strcmp(value, "none") == 0 ? NULL : value;
+            state_set = 1;
         } else if (strcmp(option, "--lat-csv") == 0) {
             cfg->lat_csv = value;
         } else if (strcmp(option, "--duration") == 0) {
@@ -240,10 +305,27 @@ static int parse_args(int argc, char **argv)
             index++;
         }
     }
-    if ((cfg->iface == NULL) == (cfg->replay_path == NULL)) {
-        fprintf(stderr, "privgw: give exactly one of -i IFNAME or -r FILE.pcap\n");
+    if ((cfg->iface != NULL) + (cfg->replay_path != NULL) + (cfg->can_spec != NULL) != 1) {
+        fprintf(stderr, "privgw: give exactly one of -i IFNAME, --can SPEC or -r FILE.pcap\n");
         return -1;
     }
+    if (cfg->can_spec != NULL) {
+        /* a CAN gateway normally runs next to the Ethernet one: own names */
+        if (!out_set) {
+            cfg->out_dir = "./privgw_can_out";
+        }
+#ifdef __QNX__
+        if (!dev_set) {
+            cfg->dev_dir = "/dev/privgw_can";
+        }
+#else
+        if (!state_set) {
+            cfg->state_dir = "/tmp/privgw_can";
+        }
+#endif
+    }
+    (void)dev_set;
+    (void)state_set;
     return 0;
 }
 
@@ -342,6 +424,22 @@ static void print_summary(void)
            (unsigned long long)l4->counts.masked[PG_MASK_AI],
            (unsigned long long)l4->counts.ai_flagged,
            (unsigned long long)l4->counts.ml_scored);
+    if (gw_is_can()) {
+        const pg_can_counts_t *can = &l4->can;
+        printf("[privgw] CAN: %llu records (%llu ids, %llu 29-bit, %llu FD), "
+               "ISO-TP msgs %llu errors %llu, J1939 TP %llu, masked bytes %llu, "
+               "unknown wiped %llu, malformed %llu, vin %llu gps %llu id %llu token %llu\n",
+               (unsigned long long)can->frames, (unsigned long long)can->ids_seen,
+               (unsigned long long)can->ext_ids, (unsigned long long)can->fd_frames,
+               (unsigned long long)can->isotp_msgs, (unsigned long long)can->isotp_errors,
+               (unsigned long long)can->j1939_tp_msgs, (unsigned long long)can->masked_bytes,
+               (unsigned long long)can->unknown_wiped,
+               (unsigned long long)(can->malformed + atomic_load(&g_gw.rejects_l2)),
+               (unsigned long long)l4->counts.masked[PG_MASK_VIN],
+               (unsigned long long)l4->counts.masked[PG_MASK_GPS],
+               (unsigned long long)l4->counts.masked[PG_MASK_ID],
+               (unsigned long long)l4->counts.masked[PG_MASK_TOKEN]);
+    }
     printf("[privgw] latency capture->L4 us: p50 %.1f p99 %.1f max %.1f (n=%llu); "
            "ML ns p50 %llu p99 %llu; write errors %llu\n",
            (double)pg_lat_percentile(&l4->lat, 50.0) / 1000.0,
@@ -380,12 +478,25 @@ int main(int argc, char **argv)
         if (capture_open_replay(&g_gw.cap, cfg->replay_path, cfg->speed_real) != 0) {
             return 1;
         }
+    } else if (cfg->can_spec != NULL) {
+        g_gw.mode = "live";
+        snprintf(g_gw.source, sizeof(g_gw.source), "%s", cfg->can_spec);
+        if (capture_open_can(&g_gw.cap, cfg->can_spec, &cfg->can_opts) != 0) {
+            return 1;
+        }
     } else {
         g_gw.mode = "live";
         snprintf(g_gw.source, sizeof(g_gw.source), "%s", cfg->iface);
         if (capture_open_live(&g_gw.cap, cfg->iface, cfg->promisc) != 0) {
             return 1;
         }
+    }
+    g_gw.linktype = g_gw.cap.linktype != 0 ? g_gw.cap.linktype : PG_LINKTYPE_ETHERNET;
+    if (gw_is_can() && cfg->zero_headers) {
+        fprintf(stderr, "privgw: --zero-headers is for Ethernet; a CAN record "
+                "without its id is useless (the id is not personal data)\n");
+        g_gw.cap.close(&g_gw.cap);
+        return 2;
     }
     if (gw_state_init() != 0 || gw_pipeline_alloc() != 0) {
         g_gw.cap.close(&g_gw.cap);
@@ -425,7 +536,14 @@ int main(int argc, char **argv)
                cfg->prio_cap, cfg->prio_pipe, cfg->prio_wr, cfg->prio_rm,
                cfg->zero_headers ? "  zero-headers" : "",
                cfg->state_dir != NULL ? "  (state mirror on)" : "");
-        printf("[privgw] model: %s\n", pg_ml_model_name());
+        if (gw_is_can()) {
+            printf("[privgw] link: CAN (LINKTYPE_CAN_SOCKETCAN 227), %d per-id rule(s)%s\n",
+                   pg_can_rule_count(g_gw.can_state),
+                   cfg->can_spec == NULL ? "" :
+                   cfg->can_opts.listen_only ? ", listen-only" : ", ACTIVE (acks frames)");
+        } else {
+            printf("[privgw] model: %s\n", pg_ml_model_name());
+        }
     }
 
     /* ---------------------------------------------------- main loop -- */

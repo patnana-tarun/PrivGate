@@ -6,7 +6,8 @@
  *   DIR/privgw-YYYYmmdd-HHMMSS-NNNN.pcap.part   file being written
  *   DIR/privgw-YYYYmmdd-HHMMSS-NNNN.pcap        finished (renamed on close)
  *
- * Classic pcap, microsecond timestamps, native byte order, Ethernet.
+ * Classic pcap, microsecond timestamps, native byte order, Ethernet (or
+ * LINKTYPE_CAN_SOCKETCAN for a CAN gateway: roll_set_linktype(227)).
  * NNNN continues from the highest number already in DIR, so restarts never
  * reuse a name. A file is rotated when the next record would push it past
  * max_bytes. After every close only the newest `keep` finished files stay.
@@ -70,6 +71,10 @@ void roll_destroy(pcap_roll_t *roll);
 
 /* The 24-byte global header every output file starts with. */
 void roll_global_header(uint8_t out[24]);
+
+/* Link type written into every global header (default 1, Ethernet). Set it
+ * once, before the first file is opened. */
+void roll_set_linktype(uint32_t linktype);
 
 /* Parse "privgw-YYYYmmdd-HHMMSS-N.pcap[.part]". Returns 1 and the number N
  * (and *is_part), or 0 if name is not a gateway output file. */

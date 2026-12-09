@@ -39,10 +39,17 @@ static uint32_t swap_u32(uint32_t value)
            ((value & 0x00FF0000u) >> 8)  | ((value & 0xFF000000u) >> 24);
 }
 
+static uint32_t roll_linktype = 1;    /* LINKTYPE_ETHERNET; 227 = CAN    */
+
+void roll_set_linktype(uint32_t linktype)
+{
+    roll_linktype = linktype;
+}
+
 void roll_global_header(uint8_t out[24])
 {
     uint32_t magic = PCAP_MAGIC_USEC, zone = 0, sigfigs = 0;
-    uint32_t snaplen = ROLL_SNAPLEN, link = 1;          /* LINKTYPE_ETHERNET */
+    uint32_t snaplen = ROLL_SNAPLEN, link = roll_linktype;
     uint16_t major = 2, minor = 4;
     memcpy(out, &magic, 4);
     memcpy(out + 4, &major, 2);

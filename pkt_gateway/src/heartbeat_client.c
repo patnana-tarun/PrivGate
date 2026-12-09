@@ -65,7 +65,8 @@ static int hb_supervised(void)
 static int hb_connect_qnx(void)
 {
     for (int attempt = 0; attempt < HB_OPEN_RETRIES; attempt++) {
-        int coid = name_open(PRIVGW_SUP_NAME, 0);
+        const char *name = getenv(PRIVGW_ENV_SUP_NAME);
+        int coid = name_open(name != NULL && *name != '\0' ? name : PRIVGW_SUP_NAME, 0);
         if (coid != -1) {
             return coid;
         }
@@ -127,7 +128,8 @@ int pg_hb_init(void)
         return 0;
     }
     fprintf(stderr, "[heartbeat] name_open(\"%s\") failed: %s\n",
-            PRIVGW_SUP_NAME, strerror(errno));
+            getenv(PRIVGW_ENV_SUP_NAME) != NULL ? getenv(PRIVGW_ENV_SUP_NAME)
+                                                : PRIVGW_SUP_NAME, strerror(errno));
     /* fall through: a PRIVGW_HB_FD may still be offered */
 #endif
     hb_fd = hb_fd_from_env();

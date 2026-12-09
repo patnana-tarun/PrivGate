@@ -1,0 +1,237 @@
+{"kind":"meta","generator":"tests/gen_can_datasets.py","proto":"CAN","note":"all data invented; secrets are checked in decoded CAN views"}
+{"kind":"decoy","type":"can_speed","value":"speed_kph=87.40","proto":"CAN","count":60}
+{"kind":"canary","type":"gps","secret":"lat=53.616887","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00001"}
+{"kind":"canary","type":"gps","secret":"lon=12.379288","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00002"}
+{"kind":"decoy","type":"can_odometer","value":"odometer_km=123456","proto":"CAN","count":60}
+{"kind":"decoy","type":"j1939_ccvs","value":"j1939_speed_kph=72.50","proto":"CAN","count":60}
+{"kind":"canary","type":"gps","secret":"lat=53.616776","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lat","id":"can_bench/00003"}
+{"kind":"canary","type":"gps","secret":"lon=12.379254","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lon","id":"can_bench/00004"}
+{"kind":"decoy","type":"can_unknown","value":"HVAC=ON ","proto":"CAN","policy_max":"standard","count":30}
+{"kind":"canary","type":"driver_id","secret":"D3793407","proto":"CAN","can_id":"0x5A0","case":"0x5A0 driver card","id":"can_bench/00005"}
+{"kind":"canary","type":"gps","secret":"lat=53.616766","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00006"}
+{"kind":"canary","type":"gps","secret":"lon=12.378864","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00007"}
+{"kind":"canary","type":"vin","secret":"0F5S33CGUMSES8","proto":"CAN","can_id":"0x7E8","case":"OBD-II 09 02 VIN","id":"can_bench/00008"}
+{"kind":"canary","type":"gps","secret":"lat=53.616959","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00009"}
+{"kind":"canary","type":"gps","secret":"lon=12.378577","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00010"}
+{"kind":"canary","type":"gps","secret":"lat=53.616566","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lat","id":"can_bench/00011"}
+{"kind":"canary","type":"gps","secret":"lon=12.378932","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lon","id":"can_bench/00012"}
+{"kind":"canary","type":"gps","secret":"lat=53.616517","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00013"}
+{"kind":"canary","type":"gps","secret":"lon=12.378714","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00014"}
+{"kind":"canary","type":"vin","secret":"0F5S33CGUMSES8","proto":"CAN","can_id":"0x7E8","case":"UDS 62 F1 90 VIN","id":"can_bench/00015"}
+{"kind":"canary","type":"gps","secret":"lat=53.616674","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00016"}
+{"kind":"canary","type":"gps","secret":"lon=12.378389","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00017"}
+{"kind":"canary","type":"gps","secret":"lat=53.616998","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lat","id":"can_bench/00018"}
+{"kind":"canary","type":"gps","secret":"lon=12.378749","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lon","id":"can_bench/00019"}
+{"kind":"canary","type":"gps","secret":"lat=53.617235","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00020"}
+{"kind":"canary","type":"gps","secret":"lon=12.378780","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00021"}
+{"kind":"canary","type":"driver_id","secret":"D1814807","proto":"CAN","can_id":"0x5A0","case":"0x5A0 driver card","id":"can_bench/00022"}
+{"kind":"canary","type":"token","secret":"seed=86558578","proto":"CAN","can_id":"0x7E8","case":"UDS 67 01 seed","id":"can_bench/00023"}
+{"kind":"canary","type":"token","secret":"key=66985BA1","proto":"CAN","can_id":"0x7E0","case":"UDS 27 02 key","id":"can_bench/00024"}
+{"kind":"decoy","type":"uds_sw_version","value":"SWV-4.2.1-NW","proto":"CAN","count":6}
+{"kind":"canary","type":"gps","secret":"lat=53.617622","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00025"}
+{"kind":"canary","type":"gps","secret":"lon=12.377785","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00026"}
+{"kind":"canary","type":"gps","secret":"lat=53.617977","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lat","id":"can_bench/00027"}
+{"kind":"canary","type":"gps","secret":"lon=12.377406","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lon","id":"can_bench/00028"}
+{"kind":"canary","type":"gps","secret":"lat=53.618347","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00029"}
+{"kind":"canary","type":"gps","secret":"lon=12.377458","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00030"}
+{"kind":"canary","type":"vin","secret":"0F5S33CGUMSES8","proto":"CAN","can_id":"0x18EBFF28","case":"J1939 65260 VIN via BAM","id":"can_bench/00031"}
+{"kind":"canary","type":"driver_id","secret":"NWDRV-68889","proto":"CAN","can_id":"0x18EBFF28","case":"J1939 65131 driver id","id":"can_bench/00032"}
+{"kind":"canary","type":"gps","secret":"lat=53.618680","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00033"}
+{"kind":"canary","type":"gps","secret":"lon=12.377265","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00034"}
+{"kind":"canary","type":"gps","secret":"lat=53.618820","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lat","id":"can_bench/00035"}
+{"kind":"canary","type":"gps","secret":"lon=12.377144","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lon","id":"can_bench/00036"}
+{"kind":"canary","type":"gps","secret":"lat=53.618951","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00037"}
+{"kind":"canary","type":"gps","secret":"lon=12.376801","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00038"}
+{"kind":"canary","type":"vin","secret":"0F5S33CGUMSES8","proto":"CAN","can_id":"0x18DAF110","case":"UDS 62 F1 90 VIN 29-bit","id":"can_bench/00039"}
+{"kind":"canary","type":"gps","secret":"lat=53.619171","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00040"}
+{"kind":"canary","type":"gps","secret":"lon=12.376594","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00041"}
+{"kind":"canary","type":"gps","secret":"lat=53.619287","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lat","id":"can_bench/00042"}
+{"kind":"canary","type":"gps","secret":"lon=12.376840","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lon","id":"can_bench/00043"}
+{"kind":"canary","type":"driver_id","secret":"D2792093","proto":"CAN","can_id":"0x5A0","case":"0x5A0 driver card","id":"can_bench/00044"}
+{"kind":"canary","type":"gps","secret":"lat=53.619166","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00045"}
+{"kind":"canary","type":"gps","secret":"lon=12.376573","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00046"}
+{"kind":"canary","type":"vin","secret":"0F5S33CGUMSES8","proto":"CAN","can_id":"0x7E8","case":"OBD-II 09 02 VIN","id":"can_bench/00047"}
+{"kind":"canary","type":"gps","secret":"lat=53.619327","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00048"}
+{"kind":"canary","type":"gps","secret":"lon=12.376327","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00049"}
+{"kind":"canary","type":"gps","secret":"lat=53.619589","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lat","id":"can_bench/00050"}
+{"kind":"canary","type":"gps","secret":"lon=12.375938","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lon","id":"can_bench/00051"}
+{"kind":"canary","type":"gps","secret":"lat=53.619564","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00052"}
+{"kind":"canary","type":"gps","secret":"lon=12.376317","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00053"}
+{"kind":"canary","type":"vin","secret":"0F5S33CGUMSES8","proto":"CAN","can_id":"0x7E8","case":"UDS 62 F1 90 VIN","id":"can_bench/00054"}
+{"kind":"canary","type":"gps","secret":"lat=53.619553","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00055"}
+{"kind":"canary","type":"gps","secret":"lon=12.376193","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00056"}
+{"kind":"canary","type":"gps","secret":"lat=53.619396","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lat","id":"can_bench/00057"}
+{"kind":"canary","type":"gps","secret":"lon=12.376130","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lon","id":"can_bench/00058"}
+{"kind":"canary","type":"gps","secret":"lat=53.619142","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00059"}
+{"kind":"canary","type":"gps","secret":"lon=12.375779","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00060"}
+{"kind":"canary","type":"driver_id","secret":"D6468914","proto":"CAN","can_id":"0x5A0","case":"0x5A0 driver card","id":"can_bench/00061"}
+{"kind":"canary","type":"token","secret":"seed=80EBCBC7","proto":"CAN","can_id":"0x7E8","case":"UDS 67 01 seed","id":"can_bench/00062"}
+{"kind":"canary","type":"token","secret":"key=284519EA","proto":"CAN","can_id":"0x7E0","case":"UDS 27 02 key","id":"can_bench/00063"}
+{"kind":"canary","type":"gps","secret":"lat=53.618894","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00064"}
+{"kind":"canary","type":"gps","secret":"lon=12.375451","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00065"}
+{"kind":"canary","type":"gps","secret":"lat=53.618648","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lat","id":"can_bench/00066"}
+{"kind":"canary","type":"gps","secret":"lon=12.375209","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lon","id":"can_bench/00067"}
+{"kind":"canary","type":"gps","secret":"lat=53.618749","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00068"}
+{"kind":"canary","type":"gps","secret":"lon=12.375429","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00069"}
+{"kind":"canary","type":"vin","secret":"0F5S33CGUMSES8","proto":"CAN","can_id":"0x18EBFF28","case":"J1939 65260 VIN via BAM","id":"can_bench/00070"}
+{"kind":"canary","type":"driver_id","secret":"NWDRV-80311","proto":"CAN","can_id":"0x18EBFF28","case":"J1939 65131 driver id","id":"can_bench/00071"}
+{"kind":"canary","type":"gps","secret":"lat=53.618533","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00072"}
+{"kind":"canary","type":"gps","secret":"lon=12.375238","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00073"}
+{"kind":"canary","type":"gps","secret":"lat=53.618652","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lat","id":"can_bench/00074"}
+{"kind":"canary","type":"gps","secret":"lon=12.375393","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lon","id":"can_bench/00075"}
+{"kind":"canary","type":"gps","secret":"lat=53.618750","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00076"}
+{"kind":"canary","type":"gps","secret":"lon=12.375161","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00077"}
+{"kind":"canary","type":"gps","secret":"lat=53.618747","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00078"}
+{"kind":"canary","type":"gps","secret":"lon=12.374920","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00079"}
+{"kind":"canary","type":"gps","secret":"lat=53.618989","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lat","id":"can_bench/00080"}
+{"kind":"canary","type":"gps","secret":"lon=12.375195","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lon","id":"can_bench/00081"}
+{"kind":"canary","type":"driver_id","secret":"D0042813","proto":"CAN","can_id":"0x5A0","case":"0x5A0 driver card","id":"can_bench/00082"}
+{"kind":"canary","type":"gps","secret":"lat=53.619789","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00083"}
+{"kind":"canary","type":"gps","secret":"lon=12.375214","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00084"}
+{"kind":"canary","type":"vin","secret":"0F5S33CGUMSES8","proto":"CAN","can_id":"0x7E8","case":"OBD-II 09 02 VIN","id":"can_bench/00085"}
+{"kind":"canary","type":"gps","secret":"lat=53.619450","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00086"}
+{"kind":"canary","type":"gps","secret":"lon=12.375120","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00087"}
+{"kind":"canary","type":"gps","secret":"lat=53.619218","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lat","id":"can_bench/00088"}
+{"kind":"canary","type":"gps","secret":"lon=12.375348","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lon","id":"can_bench/00089"}
+{"kind":"canary","type":"gps","secret":"lat=53.619223","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00090"}
+{"kind":"canary","type":"gps","secret":"lon=12.375489","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00091"}
+{"kind":"canary","type":"vin","secret":"0F5S33CGUMSES8","proto":"CAN","can_id":"0x7E8","case":"UDS 62 F1 90 VIN","id":"can_bench/00092"}
+{"kind":"canary","type":"gps","secret":"lat=53.619197","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00093"}
+{"kind":"canary","type":"gps","secret":"lon=12.375574","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00094"}
+{"kind":"canary","type":"gps","secret":"lat=53.618930","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lat","id":"can_bench/00095"}
+{"kind":"canary","type":"gps","secret":"lon=12.375699","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lon","id":"can_bench/00096"}
+{"kind":"canary","type":"gps","secret":"lat=53.618924","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00097"}
+{"kind":"canary","type":"gps","secret":"lon=12.375300","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00098"}
+{"kind":"canary","type":"driver_id","secret":"D3747688","proto":"CAN","can_id":"0x5A0","case":"0x5A0 driver card","id":"can_bench/00099"}
+{"kind":"canary","type":"token","secret":"seed=96AF88C5","proto":"CAN","can_id":"0x7E8","case":"UDS 67 01 seed","id":"can_bench/00100"}
+{"kind":"canary","type":"token","secret":"key=57260F65","proto":"CAN","can_id":"0x7E0","case":"UDS 27 02 key","id":"can_bench/00101"}
+{"kind":"canary","type":"gps","secret":"lat=53.618682","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00102"}
+{"kind":"canary","type":"gps","secret":"lon=12.375244","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00103"}
+{"kind":"canary","type":"gps","secret":"lat=53.618398","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lat","id":"can_bench/00104"}
+{"kind":"canary","type":"gps","secret":"lon=12.375500","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lon","id":"can_bench/00105"}
+{"kind":"canary","type":"gps","secret":"lat=53.618657","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00106"}
+{"kind":"canary","type":"gps","secret":"lon=12.375706","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00107"}
+{"kind":"canary","type":"vin","secret":"0F5S33CGUMSES8","proto":"CAN","can_id":"0x18EBFF28","case":"J1939 65260 VIN via BAM","id":"can_bench/00108"}
+{"kind":"canary","type":"driver_id","secret":"NWDRV-91876","proto":"CAN","can_id":"0x18EBFF28","case":"J1939 65131 driver id","id":"can_bench/00109"}
+{"kind":"canary","type":"gps","secret":"lat=53.618906","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00110"}
+{"kind":"canary","type":"gps","secret":"lon=12.375954","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00111"}
+{"kind":"canary","type":"gps","secret":"lat=53.618616","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lat","id":"can_bench/00112"}
+{"kind":"canary","type":"gps","secret":"lon=12.376255","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lon","id":"can_bench/00113"}
+{"kind":"canary","type":"gps","secret":"lat=53.618402","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00114"}
+{"kind":"canary","type":"gps","secret":"lon=12.376431","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00115"}
+{"kind":"canary","type":"vin","secret":"0F5S33CGUMSES8","proto":"CAN","can_id":"0x18DAF110","case":"UDS 62 F1 90 VIN 29-bit","id":"can_bench/00116"}
+{"kind":"canary","type":"gps","secret":"lat=53.618127","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00117"}
+{"kind":"canary","type":"gps","secret":"lon=12.376111","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00118"}
+{"kind":"canary","type":"gps","secret":"lat=53.618278","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lat","id":"can_bench/00119"}
+{"kind":"canary","type":"gps","secret":"lon=12.376227","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lon","id":"can_bench/00120"}
+{"kind":"canary","type":"driver_id","secret":"D4055871","proto":"CAN","can_id":"0x5A0","case":"0x5A0 driver card","id":"can_bench/00121"}
+{"kind":"canary","type":"gps","secret":"lat=53.618674","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00122"}
+{"kind":"canary","type":"gps","secret":"lon=12.376366","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00123"}
+{"kind":"canary","type":"vin","secret":"0F5S33CGUMSES8","proto":"CAN","can_id":"0x7E8","case":"OBD-II 09 02 VIN","id":"can_bench/00124"}
+{"kind":"canary","type":"gps","secret":"lat=53.618610","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00125"}
+{"kind":"canary","type":"gps","secret":"lon=12.376152","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00126"}
+{"kind":"canary","type":"gps","secret":"lat=53.618559","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lat","id":"can_bench/00127"}
+{"kind":"canary","type":"gps","secret":"lon=12.376440","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lon","id":"can_bench/00128"}
+{"kind":"canary","type":"gps","secret":"lat=53.618852","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00129"}
+{"kind":"canary","type":"gps","secret":"lon=12.376440","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00130"}
+{"kind":"canary","type":"vin","secret":"0F5S33CGUMSES8","proto":"CAN","can_id":"0x7E8","case":"UDS 62 F1 90 VIN","id":"can_bench/00131"}
+{"kind":"canary","type":"gps","secret":"lat=53.618587","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00132"}
+{"kind":"canary","type":"gps","secret":"lon=12.376373","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00133"}
+{"kind":"canary","type":"gps","secret":"lat=53.618826","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lat","id":"can_bench/00134"}
+{"kind":"canary","type":"gps","secret":"lon=12.376273","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lon","id":"can_bench/00135"}
+{"kind":"canary","type":"gps","secret":"lat=53.618833","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00136"}
+{"kind":"canary","type":"gps","secret":"lon=12.376372","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00137"}
+{"kind":"canary","type":"driver_id","secret":"D9229758","proto":"CAN","can_id":"0x5A0","case":"0x5A0 driver card","id":"can_bench/00138"}
+{"kind":"canary","type":"token","secret":"seed=F0A0CAA7","proto":"CAN","can_id":"0x7E8","case":"UDS 67 01 seed","id":"can_bench/00139"}
+{"kind":"canary","type":"token","secret":"key=B0663298","proto":"CAN","can_id":"0x7E0","case":"UDS 27 02 key","id":"can_bench/00140"}
+{"kind":"canary","type":"gps","secret":"lat=53.618668","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00141"}
+{"kind":"canary","type":"gps","secret":"lon=12.376485","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00142"}
+{"kind":"canary","type":"gps","secret":"lat=53.618843","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lat","id":"can_bench/00143"}
+{"kind":"canary","type":"gps","secret":"lon=12.376194","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lon","id":"can_bench/00144"}
+{"kind":"canary","type":"gps","secret":"lat=53.618573","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00145"}
+{"kind":"canary","type":"gps","secret":"lon=12.376592","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00146"}
+{"kind":"canary","type":"vin","secret":"0F5S33CGUMSES8","proto":"CAN","can_id":"0x18EBFF28","case":"J1939 65260 VIN via BAM","id":"can_bench/00147"}
+{"kind":"canary","type":"driver_id","secret":"NWDRV-78778","proto":"CAN","can_id":"0x18EBFF28","case":"J1939 65131 driver id","id":"can_bench/00148"}
+{"kind":"canary","type":"gps","secret":"lat=53.618785","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00149"}
+{"kind":"canary","type":"gps","secret":"lon=12.376279","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00150"}
+{"kind":"canary","type":"gps","secret":"lat=53.618490","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lat","id":"can_bench/00151"}
+{"kind":"canary","type":"gps","secret":"lon=12.376243","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lon","id":"can_bench/00152"}
+{"kind":"canary","type":"gps","secret":"lat=53.618386","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00153"}
+{"kind":"canary","type":"gps","secret":"lon=12.375858","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00154"}
+{"kind":"canary","type":"gps","secret":"lat=53.618127","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00155"}
+{"kind":"canary","type":"gps","secret":"lon=12.375633","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00156"}
+{"kind":"canary","type":"gps","secret":"lat=53.618128","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lat","id":"can_bench/00157"}
+{"kind":"canary","type":"gps","secret":"lon=12.375398","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lon","id":"can_bench/00158"}
+{"kind":"canary","type":"driver_id","secret":"D4624024","proto":"CAN","can_id":"0x5A0","case":"0x5A0 driver card","id":"can_bench/00159"}
+{"kind":"canary","type":"gps","secret":"lat=53.618527","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00160"}
+{"kind":"canary","type":"gps","secret":"lon=12.375155","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00161"}
+{"kind":"canary","type":"vin","secret":"0F5S33CGUMSES8","proto":"CAN","can_id":"0x7E8","case":"OBD-II 09 02 VIN","id":"can_bench/00162"}
+{"kind":"canary","type":"gps","secret":"lat=53.618807","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00163"}
+{"kind":"canary","type":"gps","secret":"lon=12.375458","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00164"}
+{"kind":"canary","type":"gps","secret":"lat=53.618693","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lat","id":"can_bench/00165"}
+{"kind":"canary","type":"gps","secret":"lon=12.375593","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lon","id":"can_bench/00166"}
+{"kind":"canary","type":"gps","secret":"lat=53.618731","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00167"}
+{"kind":"canary","type":"gps","secret":"lon=12.375897","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00168"}
+{"kind":"canary","type":"vin","secret":"0F5S33CGUMSES8","proto":"CAN","can_id":"0x7E8","case":"UDS 62 F1 90 VIN","id":"can_bench/00169"}
+{"kind":"canary","type":"gps","secret":"lat=53.618489","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00170"}
+{"kind":"canary","type":"gps","secret":"lon=12.375912","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00171"}
+{"kind":"canary","type":"gps","secret":"lat=53.618176","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lat","id":"can_bench/00172"}
+{"kind":"canary","type":"gps","secret":"lon=12.375891","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lon","id":"can_bench/00173"}
+{"kind":"canary","type":"gps","secret":"lat=53.618139","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00174"}
+{"kind":"canary","type":"gps","secret":"lon=12.375934","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00175"}
+{"kind":"canary","type":"driver_id","secret":"D3741598","proto":"CAN","can_id":"0x5A0","case":"0x5A0 driver card","id":"can_bench/00176"}
+{"kind":"canary","type":"token","secret":"seed=883B45C6","proto":"CAN","can_id":"0x7E8","case":"UDS 67 01 seed","id":"can_bench/00177"}
+{"kind":"canary","type":"token","secret":"key=3C29DA3F","proto":"CAN","can_id":"0x7E0","case":"UDS 27 02 key","id":"can_bench/00178"}
+{"kind":"canary","type":"gps","secret":"lat=53.618439","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00179"}
+{"kind":"canary","type":"gps","secret":"lon=12.375711","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00180"}
+{"kind":"canary","type":"gps","secret":"lat=53.618581","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lat","id":"can_bench/00181"}
+{"kind":"canary","type":"gps","secret":"lon=12.376105","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lon","id":"can_bench/00182"}
+{"kind":"canary","type":"gps","secret":"lat=53.618579","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00183"}
+{"kind":"canary","type":"gps","secret":"lon=12.375821","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00184"}
+{"kind":"canary","type":"vin","secret":"0F5S33CGUMSES8","proto":"CAN","can_id":"0x18EBFF28","case":"J1939 65260 VIN via BAM","id":"can_bench/00185"}
+{"kind":"canary","type":"driver_id","secret":"NWDRV-59877","proto":"CAN","can_id":"0x18EBFF28","case":"J1939 65131 driver id","id":"can_bench/00186"}
+{"kind":"canary","type":"gps","secret":"lat=53.618440","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00187"}
+{"kind":"canary","type":"gps","secret":"lon=12.376180","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00188"}
+{"kind":"canary","type":"gps","secret":"lat=53.618179","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lat","id":"can_bench/00189"}
+{"kind":"canary","type":"gps","secret":"lon=12.375845","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lon","id":"can_bench/00190"}
+{"kind":"canary","type":"gps","secret":"lat=53.617853","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00191"}
+{"kind":"canary","type":"gps","secret":"lon=12.375954","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00192"}
+{"kind":"canary","type":"vin","secret":"0F5S33CGUMSES8","proto":"CAN","can_id":"0x18DAF110","case":"UDS 62 F1 90 VIN 29-bit","id":"can_bench/00193"}
+{"kind":"canary","type":"gps","secret":"lat=53.617469","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00194"}
+{"kind":"canary","type":"gps","secret":"lon=12.376351","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00195"}
+{"kind":"canary","type":"gps","secret":"lat=53.617834","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lat","id":"can_bench/00196"}
+{"kind":"canary","type":"gps","secret":"lon=12.376777","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lon","id":"can_bench/00197"}
+{"kind":"canary","type":"driver_id","secret":"D4347237","proto":"CAN","can_id":"0x5A0","case":"0x5A0 driver card","id":"can_bench/00198"}
+{"kind":"canary","type":"gps","secret":"lat=53.617927","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00199"}
+{"kind":"canary","type":"gps","secret":"lon=12.375839","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00200"}
+{"kind":"canary","type":"vin","secret":"0F5S33CGUMSES8","proto":"CAN","can_id":"0x7E8","case":"OBD-II 09 02 VIN","id":"can_bench/00201"}
+{"kind":"canary","type":"gps","secret":"lat=53.617810","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00202"}
+{"kind":"canary","type":"gps","secret":"lon=12.375963","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00203"}
+{"kind":"canary","type":"gps","secret":"lat=53.617947","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lat","id":"can_bench/00204"}
+{"kind":"canary","type":"gps","secret":"lon=12.376700","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lon","id":"can_bench/00205"}
+{"kind":"canary","type":"gps","secret":"lat=53.617810","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00206"}
+{"kind":"canary","type":"gps","secret":"lon=12.375840","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00207"}
+{"kind":"canary","type":"vin","secret":"0F5S33CGUMSES8","proto":"CAN","can_id":"0x7E8","case":"UDS 62 F1 90 VIN","id":"can_bench/00208"}
+{"kind":"canary","type":"gps","secret":"lat=53.618742","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00209"}
+{"kind":"canary","type":"gps","secret":"lon=12.376148","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00210"}
+{"kind":"canary","type":"gps","secret":"lat=53.617696","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lat","id":"can_bench/00211"}
+{"kind":"canary","type":"gps","secret":"lon=12.376347","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lon","id":"can_bench/00212"}
+{"kind":"canary","type":"gps","secret":"lat=53.617371","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00213"}
+{"kind":"canary","type":"gps","secret":"lon=12.376795","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00214"}
+{"kind":"canary","type":"driver_id","secret":"D3257007","proto":"CAN","can_id":"0x5A0","case":"0x5A0 driver card","id":"can_bench/00215"}
+{"kind":"canary","type":"token","secret":"seed=5ADE2675","proto":"CAN","can_id":"0x7E8","case":"UDS 67 01 seed","id":"can_bench/00216"}
+{"kind":"canary","type":"token","secret":"key=C3CAF9B9","proto":"CAN","can_id":"0x7E0","case":"UDS 27 02 key","id":"can_bench/00217"}
+{"kind":"canary","type":"gps","secret":"lat=53.617590","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00218"}
+{"kind":"canary","type":"gps","secret":"lon=12.376357","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00219"}
+{"kind":"canary","type":"gps","secret":"lat=53.617936","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lat","id":"can_bench/00220"}
+{"kind":"canary","type":"gps","secret":"lon=12.376722","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lon","id":"can_bench/00221"}
+{"kind":"canary","type":"gps","secret":"lat=53.617649","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00222"}
+{"kind":"canary","type":"gps","secret":"lon=12.376640","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00223"}
+{"kind":"canary","type":"vin","secret":"0F5S33CGUMSES8","proto":"CAN","can_id":"0x18EBFF28","case":"J1939 65260 VIN via BAM","id":"can_bench/00224"}
+{"kind":"canary","type":"driver_id","secret":"NWDRV-42039","proto":"CAN","can_id":"0x18EBFF28","case":"J1939 65131 driver id","id":"can_bench/00225"}
+{"kind":"canary","type":"gps","secret":"lat=53.617623","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00226"}
+{"kind":"canary","type":"gps","secret":"lon=12.376759","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00227"}
+{"kind":"canary","type":"gps","secret":"lat=53.617494","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lat","id":"can_bench/00228"}
+{"kind":"canary","type":"gps","secret":"lon=12.376497","proto":"CAN","can_id":"0x18FEF328","case":"J1939 65267 lon","id":"can_bench/00229"}
+{"kind":"canary","type":"gps","secret":"lat=53.617608","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lat","id":"can_bench/00230"}
+{"kind":"canary","type":"gps","secret":"lon=12.376398","proto":"CAN","can_id":"0x3E8","case":"0x3E8 GNSS lon","id":"can_bench/00231"}

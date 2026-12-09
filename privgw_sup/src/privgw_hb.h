@@ -20,6 +20,10 @@
 #define PRIVGW_HB_H
 
 #define PRIVGW_SUP_NAME        "privgw_sup"     /* name_attach / name_open   */
+/* privgw-sup --name NAME registers NAME instead (e.g. "privgw_sup_can" for a
+ * second, CAN gateway) and exports it to the child in this variable, which
+ * heartbeat_client.c then name_open()s. */
+#define PRIVGW_ENV_SUP_NAME    "PRIVGW_SUP_NAME"
 
 #define PRIVGW_ENV_SUP         "PRIVGW_SUP"
 #define PRIVGW_ENV_RESTARTS    "PRIVGW_RESTARTS"

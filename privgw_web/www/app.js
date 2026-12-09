@@ -1,8 +1,10 @@
 // app.js - PrivGate live dashboard.
 // Polls /api/stats and /api/recent every 500 ms and the simulator's /raw
-// (URL from /api/config) every 1 s. Every network or data error is caught:
-// the page never throws and keeps showing the last good state, marked stale.
-// All data is inserted with textContent (never innerHTML).
+// (URL from /api/config) every 1 s. Raw and clean messages are paired into
+// one row each (same src, dst and length, times close together), so a row
+// shows one message as sent and as stored. Every network or data error is
+// caught: the page never throws and keeps showing the last good state,
+// marked stale. All data is inserted with textContent (never innerHTML).
 'use strict';
 
 (() => {
@@ -10,12 +12,18 @@
   const RAW_MS = 1000;
   const FETCH_TIMEOUT_MS = 2000;
   const STALL_MS = 4000;          // stats unchanged this long = gateway stalled
-  const FEED_ITEMS = 8;
-  const AI_ITEMS = 7;
+  const TAPE_ROWS = 9;
+  const AI_ITEMS = 6;
   const SPARK_POINTS = 240;       // 2 min at 500 ms
   const MASK_TYPES = ['password', 'token', 'email', 'phone', 'card', 'vin', 'gps', 'id', 'ai'];
   const MASK_LABELS = { password: 'Password', token: 'Token', email: 'Email', phone: 'Phone',
-    card: 'Card', vin: 'VIN', gps: 'GPS', id: 'ID', ai: 'AI' };
+    card: 'Card', vin: 'VIN', gps: 'GPS', id: 'Driver ID', ai: 'Model' };
+  const POLICY_NOTES = {
+    lenient: 'Lenient: the model only flags. VINs keep the maker code, GPS keeps 3 decimals.',
+    standard: 'Standard: the model masks above its threshold. VINs keep the maker code, GPS keeps 2 decimals.',
+    strict: 'Strict: lower model threshold. VINs and GPS fully masked, TLS payloads dropped.',
+  };
+  const POLICY_NAMES = { lenient: 'Lenient', standard: 'Standard', strict: 'Strict' };
 
   const $ = (id) => document.getElementById(id);
   const fmtInt = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 });
@@ -29,18 +37,29 @@
 
   const state = {
     rawUrl: null,
-    stats: null,
+    rawItems: [],
+    rawOk: false,
+    cleanItems: [],
+    cleanOk: false,
+    gatewayDown: false,
     lastChange: 0,
     lastSig: '',
     prevSample: null,
     rates: { pkts: 0, bytes: 0, masked: 0 },
+    ratesReady: false,
     restarts: null,
     pid: null,
     uptime: null,
+    policy: '',
     p99: [],
     policyBusy: false,
-    rawNodes: new Map(),
-    cleanNodes: new Map(),
+    rows: new Map(),      // 'r'+rawKey or 'c'+cleanKey -> row entry
+    showAll: false,       // also show stored frames the simulator did not send
+    rawHist: new Map(),   // itemKey -> raw item, last HISTORY
+    cleanHist: new Map(), // itemKey -> clean item, last HISTORY
+    policySince: 0,       // gateway time of the last policy change seen
+    hiddenCount: 0,
+    tapeFilled: false,
     aiNodes: new Map(),
   };
 
@@ -97,6 +116,7 @@
     if (v >= 1e7) return fmt1.format(v / 1e6) + ' M';
     return fmtInt.format(v);
   }
+  function plural(n, one, many) { return `${fmtInt.format(n)} ${n === 1 ? one : many}`; }
 
   // Shared tooltip (bars, sparkline).
   const tip = $('tip');
@@ -117,7 +137,7 @@
   const RAW_RES = [
     /"(?:password|passwd|pass|pwd|token|access_token|refresh_token|secret|api_key|apikey|session|vin|email|phone|card|card_number|lat|lon|lng|gps|driver_id|user_id|username|user|client_id)"\s*:\s*"?([^",}\]]+)"?/gi,
     /\b(?:password|passwd|pwd|token|session|username|user|client_id)=([^&\s.]+)/gi,
-    /\b(?:Bearer|Basic)\s+([A-Za-z0-9._~+\/=-]{6,})/g,
+    /\b(?:Bearer|Basic)\s+([A-Za-z0-9_~+\/=-]{6,}(?:\.[A-Za-z0-9_~+\/=-]+)*)/g,
     /(?:Cookie|Set-Cookie):\s*([^\s.][^.]*)/gi,
     /\b([A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,})\b/g,
     /\b([A-HJ-NPR-Z0-9]{17})\b/g,
@@ -164,84 +184,383 @@
     }
     return out;
   }
+  // Digits PrivGate set to 0 to cut precision (GPS), found by comparing a
+  // stored copy with its raw message.
+  function coarseRanges(rawText, cleanText) {
+    const out = [];
+    const n = Math.min(rawText.length, cleanText.length);
+    let start = -1;
+    for (let i = 0; i <= n; i++) {
+      const hit = i < n && cleanText[i] === '0' && rawText[i] !== '0';
+      if (hit && start < 0) start = i;
+      if (!hit && start >= 0) {
+        // extend over trailing zeros that happened to be zero already
+        let end = i;
+        while (end < n && cleanText[end] === '0' && /\d/.test(rawText[end])) end++;
+        out.push([start, end, 'coarse']);
+        start = -1; i = end;
+      }
+    }
+    return out;
+  }
   function markedText(container, text, ranges, cls) {
     let pos = 0;
-    for (const [a, b] of ranges) {
+    for (const [a, b, own] of ranges) {
       if (a > pos) container.appendChild(document.createTextNode(text.slice(pos, a)));
-      container.appendChild(el('mark', cls, text.slice(a, b)));
+      const kind = own || cls;
+      const mark = el('mark', kind, text.slice(a, b));
+      if (kind === 'redact') mark.title = `${b - a} characters masked`;
+      if (kind === 'coarse') mark.title = 'Precision removed';
+      container.appendChild(mark);
       pos = b;
     }
     if (pos < text.length) container.appendChild(document.createTextNode(text.slice(pos)));
   }
+  function payloadOf(it) {
+    return str(it.text !== undefined ? it.text : (it.payload !== undefined ? it.payload : it.raw));
+  }
 
-  // ------------------------------------------------------------- feeds
+  // ------------------------------------------------------------- tape
   function itemKey(it) {
-    return `${num(it.t)}|${str(it.src)}|${str(it.dst)}|${num(it.len)}|${str(it.text).slice(0, 40)}`;
+    return `${num(it.t)}|${str(it.src)}|${str(it.dst)}|${num(it.len)}|${payloadOf(it).slice(0, 40)}`;
   }
-  function buildMsg(it, side) {
-    const li = el('li', 'msg fresh');
-    const meta = el('div', 'meta');
-    meta.appendChild(el('span', 'proto', str(it.proto, '?').slice(0, 8).toUpperCase()));
-    const route = `${str(it.src, '?')} → ${str(it.dst, '?')}`;
-    meta.appendChild(el('span', 'route', route));
-    const text = str(it.text !== undefined ? it.text : (it.payload !== undefined ? it.payload : it.raw));
-    let ranges;
-    if (side === 'raw') {
-      ranges = rawRanges(text, it.secrets);
-      if (ranges.length) meta.appendChild(el('span', 'badge badge-leak', `${ranges.length} exposed`));
-    } else {
-      ranges = cleanRanges(text);
-      const masks = num(it.masks, ranges.length);
-      if (masks > 0) meta.appendChild(el('span', 'badge badge-mask', `${masks} masked`));
-      if (num(it.ai) > 0) meta.appendChild(el('span', 'badge badge-ai', `AI ${num(it.ai)}`));
+
+  // PrivGate masks in place with the same length, so a stored copy matches
+  // its raw message character for character everywhere outside the masks.
+  // The simulator's items have no src and the laptop and Pi clocks may
+  // differ, so pairing uses dst and len when both sides have them, then
+  // this text check; time only breaks ties.
+  function sameMessage(raw, clean) {
+    // proto is not compared: the gateway names a payload by its content
+    // (JSON over UDP is "JSON"), the simulator by its transport.
+    for (const f of ['dst', 'src', 'len']) {
+      if (raw[f] === undefined || clean[f] === undefined) continue;
+      if (str(raw[f]) !== str(clean[f])) return false;
     }
-    meta.appendChild(el('span', 'time', fmtTime(it.t)));
-    li.appendChild(meta);
-    const pre = el('pre', 'payload');
-    markedText(pre, text, ranges, side === 'raw' ? 'leak' : 'mask');
-    li.appendChild(pre);
-    li.dataset.count = String(ranges.length);
-    li.addEventListener('animationend', () => li.classList.remove('fresh'), { once: true });
-    return li;
+    const a = payloadOf(raw), b = payloadOf(clean);
+    if (!a || !b) return false;
+    const n = Math.min(a.length, b.length);
+    if (a.length !== b.length && n < 200) return false;   // only truncation may differ
+    // '*' is a mask; GPS precision is cut by writing '0' over digits.
+    for (let i = 0; i < n; i++) {
+      if (b[i] === a[i] || b[i] === '*') continue;
+      if (b[i] === '0' && a[i] >= '0' && a[i] <= '9') continue;
+      return false;
+    }
+    return true;
   }
-  function renderFeed(listId, items, cache, side) {
-    const list = $(listId);
-    if (!list) return 0;
-    const shown = items.slice(-FEED_ITEMS).reverse();       // newest first
-    const keys = shown.map(itemKey);
-    const next = new Map();
-    const firstRender = cache.size === 0 && list.childElementCount === 0;
-    const nodes = keys.map((k, i) => {
-      let node = cache.get(k);
-      if (!node) {
-        node = buildMsg(shown[i], side);
-        if (firstRender) node.classList.remove('fresh');
-      }
-      next.set(k, node);
-      return node;
+
+  // Frames that belong to the demo itself (this dashboard, the simulator's
+  // /raw view) are captured too when they cross the bench link.
+  function ownPorts() {
+    const ports = new Set();
+    try { ports.add(location.port || (location.protocol === 'https:' ? '443' : '80')); } catch (e) { /* ignore */ }
+    try { if (state.rawUrl) { const u = new URL(state.rawUrl); ports.add(u.port || '80'); } } catch (e) { /* ignore */ }
+    return ports;
+  }
+  function isDemoTraffic(it) {
+    const ports = ownPorts();
+    const port = (s) => { const m = /:(\d+)$/.exec(str(s)); return m ? m[1] : ''; };
+    return ports.has(port(it.src)) || ports.has(port(it.dst));
+  }
+
+  // The gateway keeps only its last 20 frames and the simulator its last 20
+  // messages, sampled at different moments. The page keeps its own rolling
+  // history of both, so a message and its stored copy can meet.
+  const HISTORY = 400;
+  const PAIR_SLACK_S = 2;      // seconds a pair may stray from the usual clock offset
+  function remember(map, items) {
+    for (const it of items) {
+      const k = itemKey(it);
+      if (!map.has(k)) map.set(k, it);
+    }
+    while (map.size > HISTORY) map.delete(map.keys().next().value);
+  }
+  const bucketOf = (it) => (it.dst !== undefined && it.len !== undefined ? `${str(it.dst)}|${num(it.len)}` : '*');
+
+  // Pair raw (simulator) and clean (gateway) items. All rows, newest first.
+  function pairItems() {
+    const raws = Array.from(state.rawHist.values());
+    const cleans = Array.from(state.cleanHist.values());
+    const buckets = new Map();
+    raws.forEach((it, i) => {
+      const k = bucketOf(it);
+      if (!buckets.has(k)) buckets.set(k, []);
+      buckets.get(k).push({ it, i });
     });
+    const used = new Set();
+    const rows = [];
+    let hidden = 0;
+    const simUp = state.rawOk || raws.length > 0;
+    // Every candidate pair, then the closest in time first. Masked messages
+    // of the same shape look alike (two logins with equally long fields), so
+    // a stored frame whose own raw copy was never fetched must not take a
+    // later one. The laptop and the Pi keep their own clocks: the offset is
+    // taken from frames that have exactly one candidate.
+    const pairs = [];
+    const lone = [];
+    cleans.forEach((c, ci) => {
+      const cands = (buckets.get(bucketOf(c)) || []).concat(buckets.get('*') || []);
+      let n = 0;
+      for (const r of cands) {
+        if (!sameMessage(r.it, c)) continue;
+        const dt = num(c.t) - num(r.it.t);
+        pairs.push({ ci, r, dt });
+        n++;
+      }
+      if (n === 1) lone.push(pairs[pairs.length - 1].dt);
+    });
+    lone.sort((a, b) => a - b);
+    const offset = lone.length ? lone[lone.length >> 1] : 0;
+    const strict = lone.length >= 5;
+    pairs.sort((a, b) => Math.abs(a.dt - offset) - Math.abs(b.dt - offset));
+    const match = new Map();
+    for (const p of pairs) {
+      if (match.has(p.ci) || used.has(p.r.i)) continue;
+      if (strict && Math.abs(p.dt - offset) > PAIR_SLACK_S) break;
+      match.set(p.ci, p.r);
+      used.add(p.r.i);
+    }
+    cleans.forEach((c, ci) => {
+      const best = match.get(ci);
+      if (!best && !state.showAll && (isDemoTraffic(c) || simUp)) { hidden++; return; }
+      rows.push({ raw: best ? best.it : null, clean: c, t: best ? num(best.it.t) : num(c.t) });
+    });
+    // Unpaired raw messages are shown only when there is nothing stored to
+    // compare with (gateway down or idle) or when every frame is asked for.
+    // Otherwise they are either not reported by the gateway yet (they pair
+    // a moment later) or were sent as several TCP segments.
+    if (state.showAll || cleans.length === 0) {
+      for (const r of raws.map((it, i) => ({ it, i }))) {
+        if (!used.has(r.i)) rows.push({ raw: r.it, clean: null, t: num(r.it.t) });
+      }
+    }
+    rows.sort((x, y) => y.t - x.t);
+    state.hiddenCount = hidden;
+    return rows;
+  }
+
+  // Leak check. When the simulator lists its canaries (exact value, offset,
+  // kept ranges, lowest policy that must mask it), each one is compared with
+  // the stored copy at the same offset, character by character, with the
+  // rules of tools/check_leaks.py: any letter or digit other than '0'
+  // outside the kept ranges that is still there is a leak. Canaries the
+  // current policy does not have to mask are counted apart. Without that
+  // list, values found by key patterns are searched for verbatim.
+  const POLICY_LEVEL = { lenient: 0, standard: 1, strict: 2 };
+  function survived(canary, stored) {
+    const secret = str(canary.secret), start = num(canary.start, -1);
+    if (start < 0 || start + secret.length > stored.length) return null;      // not in view
+    const kept = new Set();
+    for (const k of Array.isArray(canary.keep) ? canary.keep : []) {
+      for (let i = num(k[0]); i < num(k[1]); i++) kept.add(i);
+    }
+    for (let i = 0; i < secret.length; i++) {
+      const ch = secret[i];
+      if (kept.has(i) || ch === '0' || !/[A-Za-z0-9]/.test(ch)) continue;
+      if (stored[start + i] === ch) return true;
+    }
+    return false;
+  }
+  function leakCheck(rows) {
+    let checked = 0, leaked = 0, allowed = 0, messages = 0;
+    const level = POLICY_LEVEL[state.policy] ?? 1;
+    for (const p of rows) {
+      if (!p.raw || !p.clean) continue;
+      messages++;
+      const text = payloadOf(p.raw), stored = payloadOf(p.clean);
+      if (Array.isArray(p.raw.canaries)) {
+        for (const c of p.raw.canaries) {
+          if (!c || typeof c !== 'object') continue;
+          const hit = survived(c, stored);
+          if (hit === null) continue;
+          if ((POLICY_LEVEL[str(c.policy_min, 'lenient')] ?? 0) > level) { allowed++; continue; }
+          checked++;
+          if (hit) leaked++;
+        }
+        continue;
+      }
+      for (const [a, b] of rawRanges(text, p.raw.secrets)) {
+        const value = text.slice(a, b);
+        if (value.length < 4) continue;
+        checked++;
+        if (stored.includes(value)) leaked++;
+      }
+    }
+    return { checked, leaked, allowed, messages };
+  }
+
+
+  function buildRawCell(it, partner) {
+    const cell = el('div', 'cell cell-raw');
+    const meta = el('div', 'meta');
+    meta.appendChild(el('span', 'time', fmtTime(it.t)));
+    meta.appendChild(el('span', 'proto', str(it.proto, '?').slice(0, 8).toUpperCase()));
+    meta.appendChild(el('span', 'route', it.src ? `${str(it.src)} → ${str(it.dst, '?')}` : `to ${str(it.dst, '?')}`));
+    cell.appendChild(meta);
+    const text = payloadOf(it);
+    // Highlight what an independent reading finds (the simulator's list of
+    // secrets, or the key patterns) plus the bytes PrivGate masked in the
+    // paired stored copy: masks keep the length, so they line up exactly.
+    const ranges = mergeRanges(rawRanges(text, it.secrets).concat(partner ? cleanRanges(payloadOf(partner)).filter(([a, b]) => b <= text.length) : []));
+    const pre = el('pre', 'payload');
+    markedText(pre, text, ranges, 'exposed');
+    cell.appendChild(pre);
+    cell.dataset.count = String(ranges.length);
+    return cell;
+  }
+  function buildCleanCell(it, withRoute, partner) {
+    const cell = el('div', 'cell cell-clean');
+    const meta = el('div', 'meta');
+    if (withRoute) {
+      meta.appendChild(el('span', 'time', fmtTime(it.t)));
+      meta.appendChild(el('span', 'proto', str(it.proto, '?').slice(0, 8).toUpperCase()));
+      meta.appendChild(el('span', 'route', `${str(it.src, '?')} → ${str(it.dst, '?')}`));
+    } else {
+      meta.appendChild(el('span', 'time', fmtTime(it.t)));
+    }
+    if (num(it.ai) > 0) meta.appendChild(el('span', 'by-model', `${num(it.ai)} by the model`));
+    meta.appendChild(el('span', 'len', `${fmtInt.format(num(it.len))} bytes`));
+    cell.appendChild(meta);
+    const text = payloadOf(it);
+    const ranges = cleanRanges(text);
+    const shown = partner ? ranges.concat(coarseRanges(payloadOf(partner), text)).sort((x, y) => x[0] - y[0]) : ranges;
+    const pre = el('pre', 'payload');
+    markedText(pre, text, shown, 'redact');
+    cell.appendChild(pre);
+    cell.dataset.count = String(num(it.masks, ranges.length));
+    return cell;
+  }
+  function missingCell(side, text) {
+    const cell = el('div', `cell cell-${side} cell-missing`, text);
+    cell.dataset.count = '0';
+    return cell;
+  }
+  function gateCell(entry) {
+    const g = entry.gate;
+    const n = entry.clean ? num(entry.clean.masks, cleanRanges(payloadOf(entry.clean)).length) : null;
+    setText(g, n === null ? '' : String(n));
+    g.classList.toggle('zero', n === 0);
+    g.title = n === null ? 'Not stored yet' : plural(n, 'value masked', 'values masked');
+    g.setAttribute('aria-label', g.title);
+  }
+  function rawPlaceholder() {
+    if (state.link === 'can') return 'Raw CAN frames stay on the bus';
+    if (!state.rawUrl || !state.rawOk) return 'Simulator not reachable';
+    return 'Not sent by the simulator';
+  }
+
+  function renderTape() {
+    const list = $('tape');
+    if (!list) return;
+    const allRows = pairItems();
+    const pairs = allRows.slice(0, TAPE_ROWS);
+    const newestClean = Array.from(state.cleanHist.values()).reduce((m, c) => Math.max(m, num(c.t)), 0);
+    const next = new Map();
+    const nodes = [];
+    let exposed = 0, masked = 0;
+    for (const p of pairs) {
+      const rk = p.raw ? 'r' + itemKey(p.raw) : null;
+      const ck = p.clean ? 'c' + itemKey(p.clean) : null;
+      let entry = (rk && state.rows.get(rk)) || (ck && state.rows.get(ck)) || null;
+      if (!entry) {
+        const li = el('li', state.tapeFilled ? 'pair fresh' : 'pair');
+        li.addEventListener('animationend', (ev) => {
+          if (ev.target.classList && ev.target.classList.contains('gate')) li.classList.remove('fresh');
+        });
+        entry = { li, raw: null, clean: null, rawCell: null, cleanCell: null, gate: el('div', 'gate'), rawMissing: '' };
+      }
+      // Raw side: build once it exists; until then a placeholder that may change.
+      if (p.raw && (!entry.raw || (p.clean && !entry.rawPaired))) {
+        entry.raw = p.raw;
+        entry.rawPaired = !!p.clean;
+        entry.rawCell = buildRawCell(p.raw, p.clean);
+      } else if (!entry.raw) {
+        const why = rawPlaceholder();
+        if (why !== entry.rawMissing) { entry.rawMissing = why; entry.rawCell = missingCell('raw', why); }
+      }
+      if (p.clean && (!entry.clean || (p.raw && !entry.cleanPaired))) {
+        const isNew = !entry.clean;
+        entry.clean = p.clean;
+        entry.cleanPaired = !!p.raw;
+        entry.cleanCell = buildCleanCell(p.clean, !p.raw, p.raw);
+        if (isNew && state.tapeFilled && entry.li.isConnected) entry.li.classList.add('fresh');
+      } else if (!entry.clean) {
+        const why = state.gatewayDown ? 'Gateway down' :
+          (num(p.t) > newestClean ? 'Waiting for the gateway' : 'Not in the gateway’s recent list');
+        if (!entry.cleanCell || entry.cleanCell.textContent !== why) entry.cleanCell = missingCell('clean', why);
+      }
+      gateCell(entry);
+      const kids = [entry.rawCell, entry.gate, entry.cleanCell];
+      if (kids.some((k, i) => entry.li.children[i] !== k) || entry.li.children.length !== 3) entry.li.replaceChildren(...kids);
+      if (rk) next.set(rk, entry);
+      if (ck) next.set(ck, entry);
+      exposed += num(entry.rawCell.dataset.count);
+      masked += num(entry.cleanCell.dataset.count);
+      nodes.push(entry.li);
+    }
     const same = nodes.length === list.children.length && nodes.every((n, i) => list.children[i] === n);
     if (!same) list.replaceChildren(...nodes);
-    cache.clear();
-    for (const [k, v] of next) cache.set(k, v);
-    return nodes.reduce((sum, n) => sum + num(n.dataset.count), 0);
+    state.rows = next;
+    if (nodes.length) state.tapeFilled = true;
+    setText('raw-count', fmtInt.format(exposed));
+    setText('clean-count', fmtInt.format(masked));
+    renderVerdict(leakCheck(allRows));
+    const hiddenNote = $('hidden-note');
+    if (hiddenNote) {
+      setText(hiddenNote, state.showAll ? 'Showing every stored frame.' :
+        (state.hiddenCount ? `${plural(state.hiddenCount, 'other stored frame', 'other stored frames')} hidden (replies, this dashboard).` : ''));
+    }
+
+    let title = null, detail = '';
+    if (!nodes.length) {
+      if (state.gatewayDown && !state.rawOk) {
+        title = 'Gateway down and simulator not reachable';
+        detail = ' Start privgw on the Pi and tools/vehicle_sim.py on the laptop.';
+      } else if (state.gatewayDown) {
+        title = 'Gateway not running';
+        detail = ' privgw has not published /dev/privgw/recent. Start it with privgw-sup on the Pi.';
+      } else if (!state.rawOk && state.rawUrl) {
+        title = 'Simulator not reachable';
+        detail = ` The left column comes from ${state.rawUrl}. Start tools/vehicle_sim.py on the laptop.`;
+      } else {
+        title = 'No messages yet';
+        detail = ' Start the simulator. Each message appears here as sent and as stored.';
+      }
+    }
+    const box = $('tape-empty');
+    if (box) {
+      if (title === null) box.hidden = true;
+      else { box.replaceChildren(el('b', null, title), document.createTextNode(detail)); box.hidden = false; }
+    }
   }
-  function showEmpty(id, title, detail) {
-    const box = $(id);
+
+  function renderVerdict(v) {
+    const box = $('verdict');
     if (!box) return;
-    if (title === null) { box.hidden = true; return; }
-    box.replaceChildren(el('b', null, title), document.createTextNode(detail));
-    box.hidden = false;
+    let kind, big, text;
+    if (v.messages === 0) {
+      kind = 'idle'; big = '–';
+      text = 'Leak check starts when a message appears on both sides.';
+    } else if (v.leaked === 0) {
+      kind = 'pass'; big = '0';
+      text = `of ${plural(v.checked, 'personal value', 'personal values')} from the last ${plural(v.messages, 'message', 'messages')} compared reached the stored copy.`;
+      if (v.allowed) text += ` ${fmtInt.format(v.allowed)} more ${v.allowed === 1 ? 'is' : 'are'} only masked by a stricter policy.`;
+    } else {
+      kind = 'fail'; big = fmtInt.format(v.leaked);
+      text = `of ${plural(v.checked, 'personal value', 'personal values')} from the last ${plural(v.messages, 'message', 'messages')} compared ` +
+        'are still in the stored copy.';
+    }
+    if (box.dataset.kind !== kind) box.dataset.kind = kind;
+    setText('verdict-num', big);
+    setText('verdict-text', text);
   }
 
   // -------------------------------------------------------------- stats
-  function setKpi(id, value, sub, cls) {
-    const tile = $(id);
-    if (!tile) return;
-    setText(tile.querySelector('.k-value'), value);
-    if (sub !== undefined) setText(tile.querySelector('.k-sub'), sub);
-    tile.classList.remove('warn', 'bad');
-    if (cls) tile.classList.add(cls);
+  function setFact(rowId, cls) {
+    const row = $(rowId);
+    if (!row) return;
+    row.classList.toggle('warn', cls === 'warn');
   }
   function flash(node) {
     if (!node) return;
@@ -254,14 +573,15 @@
   function announceRestart(count) {
     const banner = $('restart-banner');
     if (banner) {
-      banner.textContent = `Gateway restarted by the supervisor (restart #${count}). ` +
-        'The crash wrote no raw data; capture resumed.';
+      banner.replaceChildren(
+        el('b', null, `Gateway restarted by the supervisor (restart ${count}).`),
+        document.createTextNode(' Capture resumed. The crash wrote no raw data.'));
       banner.hidden = false;
       clearTimeout(bannerTimer);
       bannerTimer = setTimeout(() => { banner.hidden = true; }, 8000);
     }
     flash($('status'));
-    flash($('k-restarts'));
+    flash($('f-restarts'));
   }
 
   function setStatus(kind, text) {
@@ -307,7 +627,7 @@
     const sig = `${num(s.t)}|${num(s.uptime_s)}|${num(s.pkts)}|${num(s.masked_total)}`;
     if (sig !== state.lastSig) { state.lastSig = sig; state.lastChange = now; }
     if (now - state.lastChange > STALL_MS) setStatus('stalled', 'Gateway stalled');
-    else setStatus('live', s.mode === 'replay' ? 'Live · replay' : 'Live');
+    else setStatus('live', s.mode === 'replay' ? 'Live, replay' : 'Live');
 
     setText('uptime', uptime === null ? '–' : fmtUptime(uptime));
     setText('restarts-pill', fmtInt.format(restarts));
@@ -317,23 +637,35 @@
 
     updateRates(s, now);
     const r = state.rates;
-    const rate = (text) => (state.ratesReady ? text : '…');
-    setKpi('k-pkts', fmtCompact(s.pkts), `${rate(fmtInt.format(r.pkts) + ' /s')}${s.iface ? ' · ' + str(s.iface) : ''}`);
-    setKpi('k-mb', `${fmt1.format(num(s.bytes) / 1e6)} MB`, rate(`${fmt1.format(r.bytes * 8 / 1e6)} Mbit/s`));
-    setKpi('k-masked', fmtCompact(s.masked_total), rate(`+${fmtInt.format(r.masked)} /s`));
-    const masked = s.masked && typeof s.masked === 'object' ? s.masked : {};
-    setKpi('k-ai', fmtInt.format(num(masked.ai)), `${fmtInt.format(num(s.ai_flagged))} flagged only`);
+    renderCan(s);
+    const iface = s.iface ? ` on ${str(s.iface)}` : '';
+    setText('pkts', fmtCompact(s.pkts));
+    setText('pkts-rate', state.ratesReady ? `${fmtInt.format(r.pkts)} per second${iface}` : `Measuring rate${iface}`);
+    setText('mb', `${fmt1.format(num(s.bytes) / 1e6)} MB`);
+    setText('mb-rate', state.ratesReady ? `${fmt1.format(r.bytes * 8 / 1e6)} Mbit/s` : '');
     const dB = num(s.drops_bpf), dR = num(s.drops_ring);
-    setKpi('k-drops', fmtInt.format(dB + dR), `bpf ${fmtInt.format(dB)} · ring ${fmtInt.format(dR)}`,
-      dB + dR > 0 ? 'warn' : null);
+    setText('drops', fmtInt.format(dB + dR));
+    setText('drops-sub', `bpf ${fmtInt.format(dB)}, ring ${fmtInt.format(dR)}`);
+    setFact('f-drops', dB + dR > 0 ? 'warn' : null);
     const rej = s.rejects && typeof s.rejects === 'object' ? s.rejects : {};
     const rejTotal = Object.values(rej).reduce((a, v) => a + num(v), 0);
-    setKpi('k-rejects', fmtInt.format(rejTotal), `${fmtInt.format(num(s.wiped))} payloads wiped`);
-    setKpi('k-restarts', fmtInt.format(restarts), undefined, restarts > 0 ? 'warn' : null);
+    setText('rejects', fmtInt.format(rejTotal));
+    setText('rejects-sub', `${plural(num(s.wiped), 'payload', 'payloads')} wiped`);
+    setText('restarts', fmtInt.format(restarts));
+    setFact('f-restarts', restarts > 0 ? 'warn' : null);
     const files = s.files && typeof s.files === 'object' ? s.files : {};
-    setKpi('k-files', fmtInt.format(num(files.written)), str(files.current, '–'));
+    setText('files', fmtInt.format(num(files.written)));
+    setText('file-current', str(files.current, ''));
+    const fc = $('file-current');
+    if (fc) fc.title = files.current ? `Writing ${str(files.current)}` : '';
 
+    const masked = s.masked && typeof s.masked === 'object' ? s.masked : {};
+    setText('masked', fmtCompact(s.masked_total));
+    setText('masked-rate', state.ratesReady ? `${fmtInt.format(r.masked)} per second` : 'Measuring rate');
     renderMasks(masked);
+    const aiMasked = num(masked.ai), aiFlagged = num(s.ai_flagged);
+    setText('ai-total', fmtInt.format(aiMasked + aiFlagged));
+    setText('ai-sub', `${fmtInt.format(aiMasked)} masked, ${fmtInt.format(aiFlagged)} flagged only. Values are never shown.`);
     renderPolicy(str(s.policy));
 
     const lat = s.lat_us && typeof s.lat_us === 'object' ? s.lat_us : {};
@@ -346,12 +678,42 @@
     setText('ml-p50', hasMl ? fmtInt.format(num(ml.p50)) : '–');
     setText('ml-p99', hasMl ? fmtInt.format(num(ml.p99)) : '–');
     setText('model', str(s.model, '–'));
-    setText('ml-scored', fmtInt.format(num(s.ml_scored)));
+    setText('ml-scored', fmtCompact(s.ml_scored));
     if (hasLat && Number.isFinite(num(lat.p99, NaN))) {
       state.p99.push({ t: now, v: num(lat.p99) });
       if (state.p99.length > SPARK_POINTS) state.p99.shift();
       renderSpark();
     }
+  }
+
+  // ------------------------------------------------------------ CAN
+  // privgw --can: "link":"can" and a "can" object (docs/INTERFACES.md).
+  // The CAN card takes the model card's place: the model scores text
+  // values, CAN frames are masked by protocol and per-id rules.
+  function renderCan(s) {
+    const link = s.link === 'can' ? 'can' : 'ethernet';
+    if (link !== state.link) {
+      state.link = link;
+      document.body.classList.toggle('link-can', link === 'can');
+      setText('pkts-unit', link === 'can' ? 'CAN frames' : 'packets');
+    }
+    if (link !== 'can') return;
+    const c = s.can && typeof s.can === 'object' ? s.can : {};
+    const k = c.kinds && typeof c.kinds === 'object' ? c.kinds : {};
+    const lo = num(c.listen_only, -1);
+    const mode = lo === 1 ? 'listen-only, never transmits' : (lo === 0 ? 'normal mode, ACKs frames' : 'replay');
+    setText('can-ids', fmtInt.format(num(c.ids_seen)));
+    setText('can-sub', `${mode}; ${fmtInt.format(num(c.ext))} 29-bit, ${fmtInt.format(num(c.fd))} FD`);
+    setText('can-isotp', fmtInt.format(num(c.isotp_msgs)));
+    setText('can-isotp-sub', `ISO-TP messages, ${fmtInt.format(num(k.isotp))} frames`);
+    setText('can-j1939', fmtInt.format(num(k.j1939)));
+    setText('can-j1939-sub', `frames, ${plural(num(c.j1939_tp), 'transport session', 'transport sessions')}`);
+    const wiped = num(c.isotp_errors) + num(c.unknown_wiped) + num(c.malformed);
+    setText('can-wiped', fmtInt.format(wiped));
+    setText('can-wiped-sub', `${fmtInt.format(num(c.isotp_errors))} broken ISO-TP, ` +
+      `${fmtInt.format(num(c.unknown_wiped))} unknown id, ${fmtInt.format(num(c.malformed))} malformed`);
+    setFact('f-can-wiped', num(c.malformed) + num(c.error_frames) > 0 ? 'warn' : null);
+    setText('can-bytes', fmtCompact(c.masked_bytes));
   }
 
   // ------------------------------------------------------ masks chart
@@ -389,7 +751,7 @@
       if (r.fill.style.width !== w) r.fill.style.width = w;
       setText(r.value, fmtCompact(v));
       const share = total > 0 ? Math.round(v / total * 100) : 0;
-      r.row.dataset.tip = `${MASK_LABELS[type]}: ${fmtInt.format(v)} masked (${share}% of all masks)`;
+      r.row.dataset.tip = `${MASK_LABELS[type]}: ${fmtInt.format(v)} masked, ${share}% of all masks`;
     });
   }
 
@@ -419,7 +781,7 @@
       spark.cross.setAttribute('x1', x); spark.cross.setAttribute('x2', x);
       spark.cross.style.display = '';
       const ago = Math.round((performance.now() - p.t) / 1000);
-      showTip(`p99 ${fmtMicros(p.v)} µs · ${ago} s ago`, ev.clientX, ev.clientY);
+      showTip(`p99 ${fmtMicros(p.v)} µs, ${ago} s ago`, ev.clientX, ev.clientY);
     });
     spark.svg.addEventListener('mouseleave', () => { hideTip(); spark.cross.style.display = 'none'; });
   }
@@ -438,7 +800,7 @@
     spark.line.setAttribute('d', d);
     spark.area.setAttribute('d', `${d}L300 64L${x0} 64Z`);
     const vals = pts.map((p) => p.v);
-    setText('spark-range', `min ${fmtMicros(Math.min(...vals))} · max ${fmtMicros(Math.max(...vals))}`);
+    setText('spark-range', `${fmtMicros(Math.min(...vals))} to ${fmtMicros(Math.max(...vals))} µs`);
   }
 
   // ----------------------------------------------------------- AI list
@@ -453,8 +815,9 @@
       let li = state.aiNodes.get(key);
       if (!li) {
         li = el('li', first ? 'ai-item' : 'ai-item fresh');
-        li.appendChild(el('span', 'ai-key', str(c.key, '?')));
-        li.appendChild(el('span', 'ai-len', `${fmtInt.format(num(c.len))} ch`));
+        const key = str(c.key).trim();
+        li.appendChild(el('span', key ? 'ai-key' : 'ai-key no-key', key || 'value without a key name'));
+        li.appendChild(el('span', 'ai-len', `${fmtInt.format(num(c.len))} chars`));
         const score = Math.min(1, Math.max(0, num(c.score)));
         const sc = el('span', 'score');
         const track = el('span', 'score-track');
@@ -462,10 +825,10 @@
         fill.style.width = `${(score * 100).toFixed(0)}%`;
         track.appendChild(fill);
         sc.append(track, el('span', null, score.toFixed(2)));
-        sc.title = `model score ${score.toFixed(2)}`;
+        sc.title = `Model score ${score.toFixed(2)}`;
         li.appendChild(sc);
         const masked = num(c.masked) > 0;
-        li.appendChild(el('span', `ai-state ${masked ? 'masked' : 'flagged'}`, masked ? 'MASKED' : 'FLAGGED'));
+        li.appendChild(el('span', `ai-state ${masked ? 'masked' : 'flagged'}`, masked ? 'Masked' : 'Flagged'));
         li.addEventListener('animationend', () => li.classList.remove('fresh'), { once: true });
       }
       next.set(key, li);
@@ -480,23 +843,38 @@
 
   // ------------------------------------------------------------ policy
   const policyButtons = Array.from(document.querySelectorAll('[data-policy]'));
+  let noteTimer = null;
   function renderPolicy(name) {
     for (const b of policyButtons) {
       const on = b.dataset.policy === name;
       if (b.getAttribute('aria-pressed') !== String(on)) b.setAttribute('aria-pressed', String(on));
     }
+    if (state.policy && name && name !== state.policy) {
+      // Stored copies made under the old policy would be judged by the new one.
+      const newest = Array.from(state.cleanHist.values()).reduce((m, c) => Math.max(m, num(c.t)), 0);
+      state.policySince = Math.max(state.policySince, newest);
+      state.rawHist.clear(); state.cleanHist.clear(); state.rows = new Map(); state.tapeFilled = false;
+    }
+    state.policy = name;
+    if (!noteTimer) {
+      const note = $('policy-note');
+      if (note) {
+        note.classList.remove('error', 'done');
+        setText(note, POLICY_NOTES[name] || '');
+      }
+    }
   }
-  let msgTimer = null;
-  function policyMessage(text, isError) {
-    const m = $('policy-msg');
-    if (!m) return;
-    m.textContent = text;
-    m.classList.toggle('error', !!isError);
-    clearTimeout(msgTimer);
-    msgTimer = setTimeout(() => { m.textContent = ''; }, isError ? 6000 : 3000);
+  function policyMessage(text, kind) {
+    const note = $('policy-note');
+    if (!note) return;
+    note.textContent = text;
+    note.classList.toggle('error', kind === 'error');
+    note.classList.toggle('done', kind === 'done');
+    clearTimeout(noteTimer);
+    noteTimer = setTimeout(() => { noteTimer = null; renderPolicy(state.policy); }, kind === 'error' ? 6000 : 2500);
   }
   async function setPolicy(name, button) {
-    if (state.policyBusy) return;
+    if (state.policyBusy || name === state.policy) return;
     state.policyBusy = true;
     button.classList.add('pending');
     try {
@@ -506,18 +884,21 @@
       });
       if (r.ok && r.body && r.body.policy === name) {
         renderPolicy(name);
-        policyMessage(`switched to ${name}`, false);
+        policyMessage(`Policy set to ${POLICY_NAMES[name]}. New messages use it from now on.`, 'done');
       } else {
-        policyMessage((r.body && r.body.error) || `failed (HTTP ${r.status})`, true);
+        policyMessage(`Policy not changed: ${(r.body && r.body.error) || `HTTP ${r.status}`}.`, 'error');
       }
     } catch (e) {
-      policyMessage('dashboard server not reachable', true);
+      policyMessage('Policy not changed: the dashboard server is not reachable.', 'error');
     } finally {
       button.classList.remove('pending');
       state.policyBusy = false;
     }
   }
-  for (const b of policyButtons) b.addEventListener('click', () => setPolicy(b.dataset.policy, b));
+  for (const b of policyButtons) {
+    b.title = POLICY_NOTES[b.dataset.policy] || '';
+    b.addEventListener('click', () => setPolicy(b.dataset.policy, b));
+  }
 
   // ----------------------------------------------------------- polling
   async function pollStats() {
@@ -525,27 +906,27 @@
     try {
       const [st, rc] = await Promise.all([getJson('/api/stats'), getJson('/api/recent').catch(() => null)]);
       if (st.ok && st.body && typeof st.body === 'object') {
-        state.stats = st.body;
+        state.gatewayDown = false;
         renderStats(st.body, now);
       } else if (st.status === 503) {
+        state.gatewayDown = true;
         setStatus('down', 'Gateway down');
         state.lastSig = '';
       } else {
         setStatus('down', `Gateway error ${st.status}`);
       }
       if (rc && rc.ok && rc.body && typeof rc.body === 'object') {
-        const items = Array.isArray(rc.body.items) ? rc.body.items.filter((x) => x && typeof x === 'object') : [];
-        const count = renderFeed('clean-feed', items, state.cleanNodes, 'clean');
-        setText('clean-count', fmtInt.format(count));
-        showEmpty('clean-empty', items.length ? null : 'No clean messages yet',
-          ' Start the simulator: stored messages appear here after masking.');
+        state.cleanItems = Array.isArray(rc.body.items) ? rc.body.items.filter((x) => x && typeof x === 'object') : [];
+        remember(state.cleanHist, state.cleanItems.filter((c) => num(c.t) > state.policySince));
+        state.cleanOk = true;
         renderAi(Array.isArray(rc.body.ai_catches) ? rc.body.ai_catches.filter((x) => x && typeof x === 'object') : []);
-      } else if (rc && rc.status === 503 && state.cleanNodes.size === 0) {
-        showEmpty('clean-empty', 'Gateway not running', ' privgw has not published /dev/privgw/recent.');
+      } else if (rc && rc.status === 503) {
+        state.gatewayDown = true;
       }
     } catch (e) {
       setStatus('offline', 'Dashboard offline');
     }
+    renderTape();
     setTimeout(pollStats, STATS_MS);
   }
 
@@ -561,26 +942,30 @@
       } catch (e) { /* retry below */ }
       if (!state.rawUrl) { setTimeout(pollRaw, RAW_MS); return; }
     }
+    const source = $('raw-source');
     try {
       const r = await getJson(state.rawUrl, 1500, { mode: 'cors', credentials: 'omit' });
       const body = r.body;
       const items = Array.isArray(body) ? body : (body && Array.isArray(body.items) ? body.items : null);
       if (!r.ok || !items) throw new Error('bad answer');
-      const clean = items.filter((x) => x && typeof x === 'object');
-      clean.sort((a, b) => num(a.t) - num(b.t));
+      state.rawItems = items.filter((x) => x && typeof x === 'object');
+      remember(state.rawHist, state.rawItems);
+      state.rawOk = true;
       setText('raw-source', state.rawUrl);
-      const count = renderFeed('raw-feed', clean, state.rawNodes, 'raw');
-      setText('raw-count', fmtInt.format(count));
-      showEmpty('raw-empty', clean.length ? null : 'Simulator idle', ' No raw messages sent yet.');
+      if (source && source.parentElement) source.parentElement.classList.remove('error');
     } catch (e) {
-      if (state.rawNodes.size === 0) {
-        showEmpty('raw-empty', 'Simulator not reachable',
-          ` The raw view comes from the laptop (${state.rawUrl}). Start tools/vehicle_sim.py there.`);
-      } else {
-        setText('raw-source', `${state.rawUrl} (not reachable, showing last data)`);
-      }
+      state.rawOk = false;
+      setText('raw-source', state.rawItems.length ? `${state.rawUrl} is not reachable, showing the last data` : `${state.rawUrl} is not reachable`);
+      if (source && source.parentElement) source.parentElement.classList.add('error');
     }
+    renderTape();
     setTimeout(pollRaw, RAW_MS);
+  }
+
+  const showAll = $('show-all');
+  if (showAll) {
+    showAll.checked = false;
+    showAll.addEventListener('change', () => { state.showAll = showAll.checked; state.rows = new Map(); state.tapeFilled = false; renderTape(); });
   }
 
   buildMasks();

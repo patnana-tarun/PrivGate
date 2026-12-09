@@ -21,6 +21,10 @@ jobs:
       - uses: actions/checkout@v4
       - name: Install build tools
         run: sudo apt-get update && sudo apt-get install -y build-essential python3
+      - name: Virtual CAN bus vcan0 (live SocketCAN test; skipped if the runner has no vcan)
+        run: |
+          sudo apt-get install -y "linux-modules-extra-$(uname -r)" || true
+          sudo sh tools/can_linux_up.sh vcan || echo "vcan not available: live SocketCAN test skipped"
       - name: Unit, stream and end-to-end tests
         run: make host-test
       - name: AddressSanitizer + UndefinedBehaviorSanitizer
@@ -40,3 +44,11 @@ jobs:
           clang -std=gnu11 -O1 -g -DPG_LIBFUZZER -fsanitize=fuzzer,address,undefined \
             -o build/fuzz/fuzz_rules tests/fuzz_rules.c $(ls common/pg_*.c) common/pkt_layers.c -lm
           ./build/fuzz/fuzz_rules -max_total_time=60 -max_len=9216
+      - name: libFuzzer on the CAN sanitizer (60 s)
+        run: |
+          mkdir -p build/fuzz
+          clang -std=gnu11 -O1 -g -DPG_LIBFUZZER -fsanitize=fuzzer,address,undefined \
+            -o build/fuzz/fuzz_can tests/test_can.c pkt_gateway/src/capture_can.c \
+            pkt_gateway/src/capture_socketcan.c pkt_gateway/src/capture_qnxcan.c \
+            pkt_gateway/src/capture_mcp2515.c $(ls common/pg_*.c) common/pkt_layers.c -lm
+          ./build/fuzz/fuzz_can -max_total_time=60 -max_len=82

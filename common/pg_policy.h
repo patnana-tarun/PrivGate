@@ -36,6 +36,7 @@ typedef struct {
     int    ml_mode;         /* PG_ML_FLAG_ONLY / PG_ML_MASK                   */
     double ml_threshold;    /* standard 0.50, strict 0.30, lenient 0.50 (flag) */
     int    tls_drop;        /* 1 = wipe payload of TLS records (strict)       */
+    int    can_unknown_wipe;/* 1 = wipe data of CAN ids no rule knows (strict) */
 } pg_policy_t;
 
 /* Fill *out with the built-in settings for a policy id. */

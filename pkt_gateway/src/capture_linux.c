@@ -176,6 +176,7 @@ int capture_open_live(capture_t *cap, const char *ifname, int promisc)
     }
 
     cap->kind         = "live";
+    cap->linktype     = 1;                 /* LINKTYPE_ETHERNET               */
     cap->lossless     = 0;
     cap->next         = linux_next;
     cap->kernel_drops = linux_drops;

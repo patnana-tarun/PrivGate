@@ -130,6 +130,7 @@ typedef struct {
 } sup_t;
 
 static volatile sig_atomic_t stop_requested;
+static const char *sup_name = PRIVGW_SUP_NAME;   /* --name                 */
 
 /* --------------------------------------------------------- utilities -- */
 static uint64_t now_ms(void)
@@ -196,7 +197,8 @@ static void usage(const char *program)
     fprintf(stderr,
         "usage: %s [--hb-ms 100] [--miss 3] [--backoff-ms 200] [--max-restarts 0]\n"
         "          [--log FILE.csv] [--prio 30] [--grace-ms 5000] [--pidfile FILE]\n"
-        "          [--term-ms 3000] [--exit-on-success] [-q] -- PROGRAM ARGS...\n",
+        "          [--term-ms 3000] [--exit-on-success] [--name privgw_sup] [-q]\n"
+        "          -- PROGRAM ARGS...\n",
         program);
 }
 
@@ -240,6 +242,8 @@ static void parse_options(int argc, char **argv, sup_opts_t *opts)
             opts->log_path = value; index++;
         } else if (strcmp(arg, "--pidfile") == 0 && value != NULL) {
             opts->pidfile = value; index++;
+        } else if (strcmp(arg, "--name") == 0 && value != NULL) {
+            sup_name = value; index++;      /* second gateway (e.g. CAN)   */
         } else if (strcmp(arg, "--exit-on-success") == 0) {
             opts->exit_on_success = 1;
         } else if (strcmp(arg, "-q") == 0) {
@@ -359,10 +363,10 @@ static void on_beat(sup_t *s, const sup_opts_t *opts);
 /* Register the name and start the periodic timer pulse. */
 static int platform_init(sup_t *s, const sup_opts_t *opts)
 {
-    s->attach = name_attach(NULL, PRIVGW_SUP_NAME, 0);
+    s->attach = name_attach(NULL, sup_name, 0);
     if (s->attach == NULL) {
         int error_code = errno;
-        fprintf(stderr, SUP_TAG " name_attach(\"%s\"): %s%s\n", PRIVGW_SUP_NAME,
+        fprintf(stderr, SUP_TAG " name_attach(\"%s\"): %s%s\n", sup_name,
                 strerror(error_code),
                 error_code == EEXIST ? " (another privgw-sup is running)" :
                 (error_code == EPERM || error_code == EACCES) ? " (run as root)" : "");
@@ -887,6 +891,10 @@ int main(int argc, char **argv)
 {
     sup_opts_t opts;
     parse_options(argc, argv, &opts);
+    /* the child finds us under this name (heartbeat_client.c) */
+    if (setenv(PRIVGW_ENV_SUP_NAME, sup_name, 1) != 0) {
+        fprintf(stderr, SUP_TAG " setenv(%s): %s\n", PRIVGW_ENV_SUP_NAME, strerror(errno));
+    }
     setvbuf(stdout, NULL, _IOLBF, 0);
 
     sup_t s;

@@ -95,6 +95,24 @@ class Message:
     def secrets(self):
         return [text for text, kind in self.parts if kind]
 
+    def canaries(self):
+        """Secrets with offsets, kept ranges and lowest masking policy, in
+        the format vehicle_sim.py serves on /raw."""
+        out, pos = [], 0
+        for text, kind in self.parts:
+            if kind:
+                keep = []
+                if kind == "vin":
+                    keep = [[0, 3]]
+                elif kind == "gps" and "." in text:
+                    keep = [[0, text.index(".") + 4]]
+                elif kind == "card":
+                    keep = [[len(text) - 4, len(text)]]
+                out.append({"type": kind, "start": pos, "secret": text, "keep": keep,
+                            "policy_min": "standard" if kind == "ai" else "lenient"})
+            pos += len(text)
+        return out
+
     def clean(self, policy, counts):
         """Masked text + number of masks + AI masks; updates counts."""
         out, masks, ai = [], 0, 0
@@ -172,9 +190,15 @@ def make_message():
 class MockGateway:
     """Fake gateway state, ticked every 250 ms."""
 
-    def __init__(self, directory, restart_every):
+    def __init__(self, directory, restart_every, can=False):
         self.dir = directory
         self.restart_every = restart_every
+        self.can = can
+        self.can_counts = {"frames": 0, "ids_seen": 0, "ext": 0, "fd": 0, "rtr": 0,
+                           "isotp_msgs": 0, "isotp_errors": 0, "j1939_tp": 0,
+                           "masked_bytes": 0, "unknown_wiped": 0, "malformed": 0,
+                           "error_frames": 0, "kinds": {"raw": 0, "isotp": 0, "j1939": 0},
+                           "listen_only": 1}
         self.lock = threading.Lock()
         self.start = time.time()
         self.policy = "standard"
@@ -235,13 +259,15 @@ class MockGateway:
                 key = random.choice(list(self.rejects))
                 self.rejects[key] += 1
                 self.wiped += 1
-            for _ in range(1 if random.random() < 0.4 else 0):   # ~1.6 messages/s
+            for _ in range(1 if random.random() < 0.4 and not self.can else 0):   # ~1.6 messages/s
                 msg = make_message()
                 raw = msg.raw()
                 text, masks, ai = msg.clean(self.policy, self.counts)
                 self.raw_items.append({"t": round(msg.t, 3), "proto": msg.proto, "src": msg.src,
                                        "dst": msg.dst, "len": len(raw) + 54, "text": raw[:240],
-                                       "secrets": msg.secrets()})
+                                       "secrets": msg.secrets(),
+                                       "canaries": [c for c in msg.canaries()
+                                                    if c["start"] + len(c["secret"]) <= 240]})
                 self.recent.append({"t": round(msg.t, 3), "proto": msg.proto, "src": msg.src,
                                     "dst": msg.dst, "len": len(raw) + 54, "masks": masks, "ai": ai,
                                     "text": text[:240]})
@@ -252,6 +278,8 @@ class MockGateway:
                                                 "len": len(text_part),
                                                 "score": round(random.uniform(0.81, 0.99), 2),
                                                 "masked": 0 if self.policy == "lenient" else 1})
+            if self.can:
+                self.can_tick(now, new_pkts)
             # background volume so the counters look like a bench, not 2 msg/s
             for kind, rate in (("vin", 6), ("gps", 12), ("password", 1), ("token", 2), ("email", 1)):
                 self.counts["masked"][kind] += random.randint(0, rate)
@@ -266,7 +294,8 @@ class MockGateway:
             masked = dict(self.counts["masked"])
             stats = {
                 "t": int(now), "uptime_s": int(now - self.start), "pid": self.pid, "mode": "live",
-                "iface": "genet0", "pkts": self.pkts, "bytes": self.bytes,
+                "iface": "mcp2515:0" if self.can else "genet0", "pkts": self.pkts, "bytes": self.bytes,
+                "link": "can" if self.can else "ethernet",
                 "drops_bpf": 0, "drops_ring": 0, "rejects": dict(self.rejects),
                 "masked": masked, "masked_total": sum(masked.values()),
                 "ai_flagged": self.counts["ai_flagged"], "ml_scored": self.ml_scored,
@@ -279,11 +308,41 @@ class MockGateway:
                           "current": time.strftime("privgw-%Y%m%d-%H%M%S", time.localtime(self.start))
                           + "-%04d.pcap.part" % (self.files_written + 1)},
                 "restarts": self.restarts, "policy": self.policy,
-                "model": "logreg-v1 (24 features)", "mock": True,
+                "model": "logreg-v1 (33 features)", "mock": True,
             }
+            if self.can:
+                stats["can"] = json.loads(json.dumps(self.can_counts))
             self.write_atomic("stats", json.dumps(stats, separators=(",", ":")) + "\n")
             self.write_atomic("recent", json.dumps({"items": self.recent, "ai_catches": self.ai_catches},
                                                    separators=(",", ":")) + "\n")
+
+    def can_tick(self, now, frames):
+        """--can: CAN counters and a few masked frames as privgw --can shows them."""
+        c = self.can_counts
+        c["frames"] += frames
+        c["ids_seen"] = 14
+        c["kinds"]["raw"] += frames * 6 // 10
+        c["kinds"]["j1939"] += frames * 3 // 10
+        c["kinds"]["isotp"] += frames - frames * 9 // 10
+        c["ext"] += frames * 3 // 10
+        c["isotp_msgs"] += random.randint(0, 2)
+        c["j1939_tp"] += 1 if random.random() < 0.1 else 0
+        c["masked_bytes"] += random.randint(20, 60)
+        c["unknown_wiped"] += frames // 10 if self.policy == "strict" else 0
+        if random.random() < 0.3:
+            vin_tail = "*" * 7 if self.policy != "lenient" else "CD3E456"
+            samples = [
+                ("ISO-TP", 0x7E8, "21" + "".join("%02X" % ord(ch) for ch in vin_tail), "!" + vin_tail),
+                ("CAN", 0x3E8, "806EB01C2C9DE606", "..........."[:8]),
+                ("CAN", 0x5A0, "2A2A2A2A2A2A2A2A", "********"),
+                ("J1939", 0x18FEF328, "202CE69D0C3A6083", " ,...:`."),
+            ]
+            proto, ident, hexdata, text = random.choice(samples)
+            label = "0x%08X" % ident if ident > 0x7FF else "0x%03X" % ident
+            hexs = " ".join(hexdata[i:i + 2] for i in range(0, len(hexdata), 2))
+            self.recent.append({"t": round(now, 3), "proto": proto, "src": label, "dst": label,
+                                "len": 16, "masks": text.count("*") and 1, "ai": 0,
+                                "text": "%s |%s|" % (hexs, text)})
 
     def raw_json(self):
         with self.lock:
@@ -346,11 +405,13 @@ def main():
     parser.add_argument("--restart-every", type=float, default=0,
                         help="fake a supervisor restart every N seconds (default 0 = never)")
     parser.add_argument("--seed", type=int, default=None, help="random seed")
+    parser.add_argument("--can", action="store_true",
+                        help="look like privgw --can (link can, CAN card, CAN frames in the tape)")
     args = parser.parse_args()
     if args.seed is not None:
         random.seed(args.seed)
     os.makedirs(args.dir, exist_ok=True)
-    gateway = MockGateway(args.dir, args.restart_every)
+    gateway = MockGateway(args.dir, args.restart_every, can=args.can)
     if not os.path.exists(gateway.path("policy")):
         gateway.write_atomic("policy", "standard\n")
 

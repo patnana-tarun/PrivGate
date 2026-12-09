@@ -1,0 +1,27 @@
+# PrivGate CAN rules  (privgw --can-rules FILE; replaces the built-in bench rules)
+#
+#   <id> [ext|std] safe | gps_e7 | wipe
+#   <id> [ext|std] id | token [start [len]]
+#
+#   safe     known harmless signal; kept by every policy (the strict allow-list)
+#   gps_e7   two signed 32-bit little-endian values, 1e-7 degree: lat @0, lon @4;
+#            precision cut by the policy (lenient 3, standard 2 decimals, strict 0)
+#   id       ASCII identifier: bytes [start, start+len) -> '*'
+#   token    binary secret:    bytes [start, start+len) -> 0
+#   wipe     whole data field -> 0
+# Ids are hex (0x..) or decimal; ids above 0x7FF are 29-bit unless "std".
+# len 0 or missing = to the end of the frame. Diagnostics (0x700-0x7FF,
+# 0x18DA/0x18DB) and J1939 VIN / driver id / position are handled without rules.
+# Under strict, any id that is not "safe" here, not diagnostic and not a known
+# J1939 PGN has its data wiped.
+
+# ---- the bench bus (tools/canlib.py BenchCan) = the built-in rules ----------
+0x0C4  safe              # engine speed / rpm
+0x3E8  gps_e7            # GNSS position
+0x3E9  safe              # odometer
+0x5A0  id                # driver card number (ASCII)
+
+# ---- examples for a real vehicle (fill in from its DBC) ---------------------
+# 0x1A0  safe            # HVAC status
+# 0x6F0  token 0 8       # immobilizer challenge
+# 0x18FF1234 ext id 2 6  # fleet driver PIN in a proprietary PGN

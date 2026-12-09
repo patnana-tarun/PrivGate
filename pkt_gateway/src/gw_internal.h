@@ -26,6 +26,7 @@
 #include "../../common/pg_rules.h"
 #include "../../common/pg_policy.h"
 #include "../../common/pg_lat.h"
+#include "../../common/pg_can.h"
 #include "capture.h"
 
 /* ---------------------------------------------------------------- limits -- */
@@ -50,6 +51,9 @@ enum { GW_V_OK = 0, GW_V_L2, GW_V_L3, GW_V_L4 };
 typedef struct {
     const char    *iface;          /* -i (live) or NULL                       */
     const char    *replay_path;    /* -r (replay) or NULL                     */
+    const char    *can_spec;       /* --can SPEC (live CAN) or NULL           */
+    can_opts_t     can_opts;       /* --can-bitrate/-osc/--can-active/...     */
+    const char    *can_rules;      /* --can-rules FILE or NULL (built-ins)    */
     int            speed_real;     /* --speed real                            */
     int            replay_lossy;   /* --replay-lossy: drop when ring full     */
     const char    *out_dir;        /* -o                                      */
@@ -102,11 +106,14 @@ typedef struct {
     uint64_t      rejects_trunc;
     uint64_t      decode_extra;    /* wipes the rules did not count           */
     uint64_t      frames;          /* frames finished by L4                   */
+    pg_can_counts_t can;           /* CAN link only (pg_can_sanitize)         */
 } gw_l4_stats_t;
 
 typedef struct {
     gw_config_t      cfg;
     capture_t        cap;
+    uint32_t         linktype;     /* 1 Ethernet, 227 CAN (from the capture)  */
+    pg_can_state_t  *can_state;    /* CAN link: ISO-TP / J1939 state + rules  */
     const char      *mode;         /* "live" / "replay"                       */
     char             source[64];   /* interface name or replay file basename  */
     uint64_t         start_ns;     /* pg_now_ns() at start                    */
@@ -156,6 +163,8 @@ void gw_set_self_priority(int prio);
 int  gw_state_init(void);           /* allocates the clean tap                */
 void gw_state_free(void);
 void gw_recent_add(const gw_slot_t *slot, const pg_result_t *res);
+void gw_can_recent_add(const gw_slot_t *slot, const pg_can_result_t *res);
+static inline int gw_is_can(void) { return g_gw.linktype == PG_LINKTYPE_CAN; }
 void gw_ai_add(uint32_t ts_sec, uint32_t ts_usec, const uint8_t *key,
                uint32_t key_len, uint32_t value_len, double score, int masked);
 void gw_tap_push(const uint8_t rec_hdr[16], const uint8_t *data, uint32_t len);
