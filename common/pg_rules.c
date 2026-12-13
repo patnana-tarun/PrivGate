@@ -10,8 +10,12 @@
  *   already seen as TLS -> PG_PROTO_TLS: kept, or wiped under tls_drop.
  *   TCP port 1883 (either side) -> MQTT framing. Anything that cannot be
  *   decoded there (and is not explained by flow state) -> wipe (fail closed).
+ *   UDP port 53 / 5353 / 5355 -> DNS names: VIN labels masked.
  *   Otherwise HTTP / JSON / other text -> text rules; mostly non-text bytes
- *   -> PG_PROTO_BINARY, left as is.
+ *   -> PG_PROTO_BINARY, left as is, except bytes the rules cannot read but
+ *   that may hold text: an HTTP body with a Content-Encoding (gzip, br, ...)
+ *   or in UTF-16 / UTF-32, binary inside an HTTP flow, and UTF-16 / UTF-32
+ *   payloads -> wiped (decode_errors), also in later segments of the body.
  *
  * Continuation (FR-10). The flow table (fixed array, hashed directional
  * 5-tuple, 8-slot probe, the oldest entry of the probe window is evicted)
@@ -46,6 +50,8 @@
 
 enum { MQ_NONE = 0, MQ_REPARSE, MQ_BODY_TEXT, MQ_BODY_MASK, MQ_BODY_SKIP };
 
+#define PG_WIPE_TO_HTTP 0xFFFFFFFFu
+
 typedef struct {
     uint8_t   in_use;
     uint8_t   has_seq;
@@ -58,6 +64,8 @@ typedef struct {
     uint8_t   bol0;         /* tail[0] is at the beginning of a line         */
     uint16_t  tail_len;
     uint32_t  mqtt_rem;     /* bytes of the current MQTT packet still to come */
+    uint32_t  body_wipe;    /* bytes of an unreadable HTTP body still to wipe;
+                               PG_WIPE_TO_HTTP: until the next HTTP message  */
     pg_open_t open;
     uint8_t   tail[PG_TAIL_CAP];
 } pg_flow_t;
@@ -221,16 +229,198 @@ static pg_app_proto_t classify_text(const uint8_t *b, uint32_t len)
     return PG_PROTO_OTHER;
 }
 
+/* ------------------------------------------- bodies the rules cannot read --
+ * The text rules read ASCII / UTF-8. An HTTP body that is compressed
+ * (Content-Encoding other than identity) or wide text (UTF-16 / UTF-32:
+ * charset, BOM or the NUL pattern) would pass them unread, so it is wiped
+ * (fail closed), in this segment and in the following ones of the same flow
+ * (Content-Length bytes, or until the next HTTP message). Found on the Pi:
+ * a gzip body and a UTF-16LE body kept their "password" under strict. */
+static int ci_starts(const uint8_t *b, uint32_t n, const char *s)
+{
+    uint32_t sl = (uint32_t)strlen(s);
+    if (n < sl) {
+        return 0;
+    }
+    for (uint32_t i = 0; i < sl; i++) {
+        uint8_t c = b[i];
+        if (c >= 'A' && c <= 'Z') {
+            c = (uint8_t)(c + 32);
+        }
+        if (c != (uint8_t)s[i]) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+static int ci_contains(const uint8_t *b, uint32_t n, const char *s)
+{
+    uint32_t sl = (uint32_t)strlen(s);
+    for (uint32_t i = 0; i + sl <= n; i++) {
+        if (ci_starts(b + i, n - i, s)) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+/* Wide text: a UTF-16 / UTF-32 BOM, or the first <= 64 bytes are only NUL and
+ * printable ASCII with >= 40 % NUL (ASCII text in UTF-16 / UTF-32). */
+static int looks_wide_text(const uint8_t *b, uint32_t n)
+{
+    if (n >= 2 && ((b[0] == 0xFF && b[1] == 0xFE) || (b[0] == 0xFE && b[1] == 0xFF))) {
+        return 1;
+    }
+    uint32_t m = n < 64u ? n : 64u, zeros = 0;
+    if (m < 16) {
+        return 0;
+    }
+    for (uint32_t i = 0; i < m; i++) {
+        uint8_t c = b[i];
+        if (c == 0) {
+            zeros++;
+        } else if (!((c >= 0x20 && c < 0x7F) || c == '\t' || c == '\r' || c == '\n')) {
+            return 0;
+        }
+    }
+    return zeros * 10u >= m * 4u;
+}
+
+/* End of the HTTP header block ("\r\n\r\n"), or 0 if not in [0, n). */
+static uint32_t http_header_end(const uint8_t *b, uint32_t n)
+{
+    for (uint32_t i = 0; i + 3 < n; i++) {
+        if (b[i] == '\r' && b[i + 1] == '\n' && b[i + 2] == '\r' && b[i + 3] == '\n') {
+            return i + 4;
+        }
+    }
+    return 0;
+}
+
+/* Headers [0, he): 1 if the body cannot be read as text. *clen = Content-Length
+ * or -1. */
+static int http_body_unreadable(const uint8_t *b, uint32_t he, int64_t *clen)
+{
+    int unreadable = 0;
+    *clen = -1;
+    uint32_t i = 0;
+    while (i < he) {
+        uint32_t e = i;
+        while (e < he && b[e] != '\n') {
+            e++;
+        }
+        const uint8_t *line = b + i;
+        uint32_t ll = e - i;
+        if (ci_starts(line, ll, "content-encoding:")) {
+            uint32_t v = 17;
+            while (v < ll && (line[v] == ' ' || line[v] == '\t')) {
+                v++;
+            }
+            if (v < ll && line[v] != '\r' && !ci_starts(line + v, ll - v, "identity")) {
+                unreadable = 1;
+            }
+        } else if (ci_starts(line, ll, "content-type:")) {
+            if (ci_contains(line, ll, "utf-16") || ci_contains(line, ll, "utf-32") ||
+                ci_contains(line, ll, "ucs-2") || ci_contains(line, ll, "utf16") ||
+                ci_contains(line, ll, "utf32")) {
+                unreadable = 1;
+            }
+        } else if (ci_starts(line, ll, "content-length:")) {
+            int64_t value = 0;
+            int any = 0;
+            for (uint32_t v = 15; v < ll && value < 0x7FFFFFFF; v++) {
+                if (pg_is_digit(line[v])) {
+                    value = value * 10 + (line[v] - '0');
+                    any = 1;
+                } else if (any) {
+                    break;
+                }
+            }
+            if (any) {
+                *clen = value;
+            }
+        }
+        i = e + 1;
+    }
+    return unreadable;
+}
+
+/* Unreadable bytes: part of a segment -> '*' in place (pg_sanitize only ever
+ * writes '*' / '0'); the whole segment -> res->wipe (the caller zeroes it). */
+static void wipe_body(pg_rules_ctx_t *ctx, pg_result_t *res, uint8_t *b, uint32_t n, int whole)
+{
+    if (n == 0) {
+        return;
+    }
+    if (whole) {
+        res->wipe = 1;
+    } else {
+        memset(b, '*', n);
+        res->masked_fields++;
+    }
+    ctx->counts->decode_errors++;               /* "could not decode: wiped" */
+}
+
 /* --------------------------------------------------------------- text -- */
 static void do_text(pg_rules_ctx_t *ctx, pg_result_t *res, pg_flow_t *flow, int cont,
                     uint8_t *payload, uint32_t len, int tcp)
 {
+    /* rest of an unreadable body from an earlier segment */
+    if (flow != NULL && flow->body_wipe != 0) {
+        if (starts_http(payload, len)) {
+            flow->body_wipe = 0;
+        } else {
+            uint32_t take = (flow->body_wipe == PG_WIPE_TO_HTTP || flow->body_wipe >= len)
+                                ? len : flow->body_wipe;
+            wipe_body(ctx, res, payload, take, take == len);
+            if (flow->body_wipe != PG_WIPE_TO_HTTP) {
+                flow->body_wipe -= take;
+            }
+            res->proto = PG_PROTO_HTTP;
+            if (take == len) {
+                flow_clear_state(flow);
+                return;
+            }
+            payload += take;                    /* pipelined: next message   */
+            len -= take;
+            cont = 0;
+            flow_clear_state(flow);
+        }
+    }
     if (cont && starts_http(payload, len)) {
         cont = 0;                       /* a new HTTP message ends any value  */
+    }
+    if (starts_http(payload, len)) {
+        uint32_t he = http_header_end(payload, len);
+        int64_t clen;
+        if (he > 0 && (http_body_unreadable(payload, he, &clen) ||
+                       looks_wide_text(payload + he, len - he))) {
+            /* everything after the headers in this segment is wiped (a
+             * pipelined message behind the body too: fail closed); only the
+             * headers are scanned below */
+            uint32_t body = len - he;
+            wipe_body(ctx, res, payload + he, body, 0);
+            if (flow != NULL) {
+                flow->body_wipe = clen < 0 ? PG_WIPE_TO_HTTP
+                                : (uint64_t)clen > body ? (uint32_t)((uint64_t)clen - body) : 0u;
+            }
+            len = he;
+        }
     }
     pg_app_proto_t cls = classify_text(payload, len);
     if (cls == PG_PROTO_BINARY) {
         res->proto = PG_PROTO_BINARY;
+        if (looks_wide_text(payload, len) ||
+            (flow != NULL && cont && flow->proto == PG_PROTO_HTTP)) {
+            /* UTF-16 / UTF-32 text, or binary inside an HTTP flow (a body whose
+             * headers ended in an earlier segment): unreadable -> wiped */
+            wipe_body(ctx, res, payload, len, 1);
+            if (flow != NULL && flow->proto == PG_PROTO_HTTP) {
+                res->proto = PG_PROTO_HTTP;
+                flow->body_wipe = PG_WIPE_TO_HTTP;
+            }
+        }
         if (flow != NULL) {
             flow_clear_state(flow);
         }
@@ -603,6 +793,29 @@ static void do_mqtt(pg_rules_ctx_t *ctx, pg_result_t *res, pg_flow_t *flow, int 
     }
 }
 
+/* ---------------------------------------------------------------- DNS --
+ * DNS / mDNS / LLMNR over UDP: names are length-prefixed labels, so the
+ * text rules (classify_text: binary) never looked at them. A VIN used as a
+ * label ("1hgcm82633a004352.fleet.example") is masked with the relaxed,
+ * case-insensitive VIN rule of MQTT topics. Found on the Pi under strict. */
+static int dns_port(const pg_pkt_meta_t *meta)
+{
+    uint16_t s = meta->src_port, d = meta->dst_port;
+    return s == 53 || d == 53 || s == 5353 || d == 5353 || s == 5355 || d == 5355;
+}
+
+static void do_dns(pg_rules_ctx_t *ctx, pg_result_t *res, uint8_t *payload, uint32_t len)
+{
+    res->proto = PG_PROTO_BINARY;
+    if (len <= 12) {
+        return;
+    }
+    pg_scan_t sc;
+    pg_scan_init(&sc, ctx, res, payload, len, 0, 1, 0);
+    sc.topic = 1;                               /* lower-case VINs as well    */
+    pg_scan_names(&sc);
+}
+
 /* ---------------------------------------------------------- entry -- */
 pg_result_t pg_sanitize(pg_rules_ctx_t *ctx, const pg_pkt_meta_t *meta,
                         uint8_t *payload, uint32_t len)
@@ -622,6 +835,7 @@ pg_result_t pg_sanitize(pg_rules_ctx_t *ctx, const pg_pkt_meta_t *meta,
             flow_clear_state(flow);
             flow->tls = 0;
             flow->has_seq = 0;
+            flow->body_wipe = 0;
         } else if (flow->has_seq) {
             int32_t delta = (int32_t)(meta->tcp_seq - flow->next_seq);
             if (delta == 0) {
@@ -630,6 +844,9 @@ pg_result_t pg_sanitize(pg_rules_ctx_t *ctx, const pg_pkt_meta_t *meta,
                 retx = 1;
             } else {
                 flow_clear_state(flow);         /* gap: the context is lost  */
+                if (flow->body_wipe != 0) {
+                    flow->body_wipe = PG_WIPE_TO_HTTP;   /* offsets unknown now */
+                }
             }
         }
     }
@@ -654,6 +871,11 @@ pg_result_t pg_sanitize(pg_rules_ctx_t *ctx, const pg_pkt_meta_t *meta,
         }
     } else if (mqtt_port) {
         do_mqtt(ctx, &res, state, cont, payload, len, tcp);
+    } else if (retx && flow->body_wipe != 0 && !starts_http(payload, len)) {
+        wipe_body(ctx, &res, payload, len, 1);  /* resent part of a wiped body */
+        res.proto = PG_PROTO_HTTP;
+    } else if (!tcp && meta != NULL && dns_port(meta)) {
+        do_dns(ctx, &res, payload, len);
     } else {
         do_text(ctx, &res, state, cont, payload, len, tcp);
     }

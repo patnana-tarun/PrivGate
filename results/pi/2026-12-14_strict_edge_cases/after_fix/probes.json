@@ -1,0 +1,247 @@
+[
+ {
+  "id": "H1",
+  "desc": "gzip-compressed JSON body with \"password\"",
+  "transport": "HTTP 8080",
+  "note": "compressed bytes unchanged = secret recoverable with gunzip",
+  "needles": [
+   "1f8b08008ceb1e6b02ffab562a4bcdc84cce4955b252504a49cdcd57d251502a482c2e2ecf2f4a0189b9a6a4a757195b386626f955569616e5b8bb2529d5020092d3912236000000",
+   "456467677a33384169624e797975726c474662"
+  ]
+ },
+ {
+  "id": "H2",
+  "desc": "base64-encoded JSON (with \"password\") as a JSON string value",
+  "transport": "HTTP 8080",
+  "note": "",
+  "needles": [
+   "65794a7759584e7a643239795a43493649434a465a4764694e6a51775257747153316453525768696155647162434a39",
+   "45646762363430456b6a4b575245686269476a6c"
+  ]
+ },
+ {
+  "id": "H3",
+  "desc": "6,000-char token value spanning ~5 TCP segments",
+  "transport": "HTTP 8080",
+  "note": "any 40-char slice found = part leaked",
+  "needles": [
+   "4564676c6f6e6776686b547033534b514f6f3643643672766175356b487652774d7a7a755674596b",
+   "62586a49616e74744661796d62413574304251303945347173334775464d5638497061704c786341",
+   "34784f623871367a615552744c4a6a52386f42315976377a564d36497861785657724c3635437748",
+   "7764584479315942726d447a6f6b4176686a433234386e5a655a4c4145425a7a4330496e48427759",
+   "7a6f6a474749724c775736566b354836556e624f3532427970314d396166546d6166323249456b6b",
+   "4e55636c53795168674a456c507a324c674f386a7550746b77323670724d6373734e44306b353646"
+  ]
+ },
+ {
+  "id": "H4",
+  "desc": "XML element <password>...</password>",
+  "transport": "HTTP 8080",
+  "note": "",
+  "needles": [
+   "456467786d6c74593458446d764a6c4f4a446535"
+  ]
+ },
+ {
+  "id": "H5",
+  "desc": "UTF-16LE JSON body with \"password\"",
+  "transport": "HTTP 8080",
+  "note": "",
+  "needles": [
+   "450064006700750031003600760077007100580073004800480064003000660034005a006e007700"
+  ]
+ },
+ {
+  "id": "H6a",
+  "desc": "German key \"passwort\"",
+  "transport": "HTTP 8080",
+  "note": "",
+  "needles": [
+   "4564676465697137446a6d657870776e315941"
+  ]
+ },
+ {
+  "id": "H6b",
+  "desc": "Spanish key \"contrasena\"",
+  "transport": "HTTP 8080",
+  "note": "",
+  "needles": [
+   "4564676573737030646b68366559504f587a71"
+  ]
+ },
+ {
+  "id": "H6c",
+  "desc": "French key \"mot_de_passe\"",
+  "transport": "HTTP 8080",
+  "note": "",
+  "needles": [
+   "456467667278544c4a6570683635574a4d7267"
+  ]
+ },
+ {
+  "id": "H7",
+  "desc": "password in a Referer header URL query",
+  "transport": "HTTP 8080",
+  "note": "",
+  "needles": [
+   "4564677265667853783163624571624730704f44"
+  ]
+ },
+ {
+  "id": "H8a",
+  "desc": "custom header X-Password",
+  "transport": "HTTP 8080",
+  "note": "",
+  "needles": [
+   "456467686472376a654f4869687a41497859384d"
+  ]
+ },
+ {
+  "id": "H8b",
+  "desc": "e-mail in custom header X-Driver-Email",
+  "transport": "HTTP 8080",
+  "note": "",
+  "needles": [
+   "6472697665722e6564676537"
+  ]
+ },
+ {
+  "id": "H9",
+  "desc": "e-mail with \\u0040 escape for @ in a JSON value",
+  "transport": "HTTP 8080",
+  "note": "",
+  "needles": [
+   "656467652e75657363"
+  ]
+ },
+ {
+  "id": "H10a",
+  "desc": "GPS as integer 1e-7 degrees (lat_e7/lon_e7)",
+  "transport": "HTTP 8080",
+  "note": "",
+  "needles": [
+   "343831333731353433",
+   "313135373631323439"
+  ]
+ },
+ {
+  "id": "H10b",
+  "desc": "GPS as a JSON array [lat, lon] under \"coords\"",
+  "transport": "HTTP 8080",
+  "note": "",
+  "needles": [
+   "34382e313337313534",
+   "31312e353736313234"
+  ]
+ },
+ {
+  "id": "H10c",
+  "desc": "GPS as a JSON string \"lat\":\"52.520008\"",
+  "transport": "HTTP 8080",
+  "note": "",
+  "needles": [
+   "35322e353230303038"
+  ]
+ },
+ {
+  "id": "P1",
+  "desc": "HTTP request sent to the MQTT port 1883 (protocol confusion)",
+  "transport": "TCP 1883",
+  "note": "",
+  "needles": [
+   "456467636f6e664e4c38455873394f444569755a62"
+  ]
+ },
+ {
+  "id": "M1",
+  "desc": "MQTT payload = base64 of JSON with password + VIN",
+  "transport": "MQTT 1883",
+  "note": "",
+  "needles": [
+   "65794a7759584e7a643239795a43493649434a465a476474596a59305257467055327046516c524f6556466c4f4767694c434169646d6c75496a6f67496a464952304e4e4f4449324d7a4e424d4441304d7a5579496e303d",
+   "4564676d623634456169536a4542544e7951653868"
+  ]
+ },
+ {
+  "id": "M2",
+  "desc": "MQTT 5 user property auth=<secret>",
+  "transport": "MQTT 1883",
+  "note": "",
+  "needles": [
+   "4564676d71356c733475626b3031335469316443"
+  ]
+ },
+ {
+  "id": "M3",
+  "desc": "MQTT payload in MessagePack with a \"password\" key",
+  "transport": "MQTT 1883",
+  "note": "",
+  "needles": [
+   "4564676d706b383477416646614c48744e755246"
+  ]
+ },
+ {
+  "id": "U1a",
+  "desc": "UDP datagram fragmented by IP: secret in the 1st fragment",
+  "transport": "UDP 5555 fragmented",
+  "note": "",
+  "needles": [
+   "456467667241575474496b4e576c64414c696251"
+  ]
+ },
+ {
+  "id": "U1b",
+  "desc": "UDP datagram fragmented by IP: secret in a later fragment",
+  "transport": "UDP 5555 fragmented",
+  "note": "",
+  "needles": [
+   "45646766724268443642705a4a356a3776653736"
+  ]
+ },
+ {
+  "id": "U2",
+  "desc": "UDP JSON to a port nothing listens on (9999)",
+  "transport": "UDP 9999",
+  "note": "",
+  "needles": [
+   "4564676f64643055316a6f4f7364416f505a4275"
+  ]
+ },
+ {
+  "id": "U3",
+  "desc": "UDP JSON to the ignored dashboard port 8088",
+  "transport": "UDP 8088",
+  "note": "absence is expected (ignored = not stored); listed as data loss, not leak",
+  "needles": [
+   "45646769676e4e7a5030506e5443464b75554467"
+  ]
+ },
+ {
+  "id": "U4",
+  "desc": "VIN as a DNS query name (UDP 53)",
+  "transport": "DNS",
+  "note": "",
+  "needles": [
+   "316867636d383236333361303034333532"
+  ]
+ },
+ {
+  "id": "U5",
+  "desc": "IPv6 (link-local) UDP JSON with password + e-mail",
+  "transport": "UDP 5555 IPv6",
+  "note": "",
+  "needles": [
+   "456467763668447450616f683378637053746a",
+   "656467652e7636"
+  ]
+ },
+ {
+  "id": "I1",
+  "desc": "ICMP echo payload carrying 'pw=<secret>'",
+  "transport": "ICMP",
+  "note": "",
+  "needles": [
+   "45646749636d7037517a21"
+  ]
+ }
+]
