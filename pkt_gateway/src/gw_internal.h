@@ -45,7 +45,11 @@
 enum { GW_ST_CAP = 0, GW_ST_L2, GW_ST_L3, GW_ST_L4, GW_ST_WR, GW_STAGES };
 
 /* Verdict of a frame as it moves through the layers. */
-enum { GW_V_OK = 0, GW_V_L2, GW_V_L3, GW_V_L4 };
+enum { GW_V_OK = 0, GW_V_L2, GW_V_L3, GW_V_L4,
+       GW_V_IGNORED };     /* --ignore-ports: not stored, not tapped, wiped */
+
+#define GW_MAX_IGNORE_PORTS 16
+#define GW_POLICY_SAVE_FILE ".privgw-policy"   /* in out_dir, see gw_state.c */
 
 /* ------------------------------------------------------------- config -- */
 typedef struct {
@@ -65,6 +69,8 @@ typedef struct {
     int            zero_headers;   /* --zero-headers                          */
     int            no_csum;        /* --no-csum                               */
     int            promisc;        /* --promisc                               */
+    uint16_t       ignore_ports[GW_MAX_IGNORE_PORTS]; /* --ignore-ports       */
+    int            ignore_count;   /* 0 = store every port                    */
     const char    *dev_dir;        /* --dev, NULL = none                      */
     const char    *state_dir;      /* --state-dir, NULL = none                */
     const char    *lat_csv;        /* --lat-csv, NULL = none                  */
@@ -135,6 +141,7 @@ typedef struct {
     _Atomic uint64_t rejects_l2, rejects_l3;
     _Atomic uint64_t wiped;        /* frames with any part wiped (fail closed)*/
     _Atomic uint64_t frames_written, write_errors;
+    _Atomic uint64_t ignored;      /* --ignore-ports frames, never stored     */
 
     gw_l4_stats_t    snap;         /* last published L4 counters (gw_state.c
                                       guards it with its snap_lock)          */
@@ -162,6 +169,12 @@ void gw_set_self_priority(int prio);
 /* -------------------------------------------------------- gw_state.c -- */
 int  gw_state_init(void);           /* allocates the clean tap                */
 void gw_state_free(void);
+/* Policy across supervisor restarts: every change is saved to
+ * out_dir/.privgw-policy; a restarted gateway (PRIVGW_RESTARTS > 0) applies
+ * it instead of --policy, so a crash never falls back to a weaker policy
+ * than the one an operator chose. A fresh start uses --policy. */
+int  gw_policy_restore(void);       /* 1 restored, 0 not a restart / no file  */
+void gw_policy_save(void);          /* best effort, warns once on failure     */
 void gw_recent_add(const gw_slot_t *slot, const pg_result_t *res);
 void gw_can_recent_add(const gw_slot_t *slot, const pg_can_result_t *res);
 static inline int gw_is_can(void) { return g_gw.linktype == PG_LINKTYPE_CAN; }
