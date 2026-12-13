@@ -1,0 +1,149 @@
+===== variant 0
+sizeof(bpf_hdr)=32 sizeof(timeval)=16 BIOCSETIF=0xffffffff8020426c BIOCGBLEN=0x40044266 variant=0
+open /dev/bpf  -> 3 
+BIOCGBLEN(0)   -> 0
+   default blen=4096
+BIOCSBLEN      -> 0
+   blen now=524288
+BIOCSETIF      -> 0
+BIOCIMMEDIATE  -> 0
+BIOCSRTIMEOUT  -> 0
+BIOCGRTIMEOUT  -> 0
+   timeout back=0.100000
+BIOCGDLT       -> 0
+   dlt=1 (EN10MB=1)
+BIOCGBLEN      -> 0
+   blen=524288
+BIOCGDIRECTION -> 0
+   direction=1
+read #0 (524288) -> 0
+read #1 (524288) -> 0
+read #2 (524288) -> 0
+read #3 (524288) -> 0
+read #4 (524288) -> 0
+read #5 (524288) -> 0
+read #6 (524288) -> 0
+read #7 (524288) -> 0
+read #8 (524288) -> 0
+read #9 (524288) -> 0
+BIOCGSTATS     -> 0
+   recv=0 drop=0
+===== variant 3
+sizeof(bpf_hdr)=32 sizeof(timeval)=16 BIOCSETIF=0xffffffff8020426c BIOCGBLEN=0x40044266 variant=3
+open /dev/bpf  -> 3 
+BIOCGBLEN(0)   -> 0
+   default blen=4096
+BIOCSBLEN      -> 0
+   blen now=524288
+BIOCSETIF      -> 0
+BIOCIMMEDIATE  -> 0
+BIOCSRTIMEOUT  -> 0
+BIOCGRTIMEOUT  -> 0
+   timeout back=0.100000
+BIOCPROMISC    -> 0
+BIOCGDLT       -> 0
+   dlt=1 (EN10MB=1)
+BIOCGBLEN      -> 0
+   blen=524288
+BIOCGDIRECTION -> 0
+   direction=1
+read #0 (524288) -> 0
+read #1 (524288) -> 0
+read #2 (524288) -> 0
+read #3 (524288) -> 0
+read #4 (524288) -> 0
+read #5 (524288) -> 0
+read #6 (524288) -> 0
+read #7 (524288) -> 0
+read #8 (524288) -> 0
+read #9 (524288) -> 0
+BIOCGSTATS     -> 0
+   recv=0 drop=0
+===== variant 4
+sizeof(bpf_hdr)=32 sizeof(timeval)=16 BIOCSETIF=0xffffffff8020426c BIOCGBLEN=0x40044266 variant=4
+open /dev/bpf  -> 3 
+BIOCGBLEN(0)   -> 0
+   default blen=4096
+BIOCSBLEN      -> 0
+   blen now=524288
+BIOCSETIF      -> 0
+BIOCIMMEDIATE  -> 0
+BIOCSRTIMEOUT  -> 0
+BIOCGRTIMEOUT  -> 0
+   timeout back=0.100000
+BIOCSETF       -> 0
+BIOCGDLT       -> 0
+   dlt=1 (EN10MB=1)
+BIOCGBLEN      -> 0
+   blen=524288
+BIOCGDIRECTION -> 0
+   direction=1
+read #0 (524288) -> 0
+read #1 (524288) -> 0
+read #2 (524288) -> 0
+read #3 (524288) -> 0
+read #4 (524288) -> 0
+read #5 (524288) -> 0
+read #6 (524288) -> 0
+read #7 (524288) -> 0
+read #8 (524288) -> 0
+read #9 (524288) -> 0
+BIOCGSTATS     -> 0
+   recv=0 drop=0
+===== variant 5
+sizeof(bpf_hdr)=32 sizeof(timeval)=16 BIOCSETIF=0xffffffff8020426c BIOCGBLEN=0x40044266 variant=5
+open /dev/bpf  -> 3 
+BIOCVERSION    -> 0
+   bpf version 1.1 (headers 1.1)
+BIOCGBLEN(0)   -> 0
+   default blen=4096
+BIOCSBLEN      -> 0
+   blen now=524288
+BIOCSETIF      -> 0
+BIOCIMMEDIATE  -> 0
+BIOCSRTIMEOUT  -> 0
+BIOCGRTIMEOUT  -> 0
+   timeout back=0.100000
+BIOCSETF       -> 0
+BIOCGDLT       -> 0
+   dlt=1 (EN10MB=1)
+BIOCGBLEN      -> 0
+   blen=524288
+BIOCGDIRECTION -> 0
+   direction=1
+read #0 (524288) -> 0
+read #1 (524288) -> 0
+read #2 (524288) -> 0
+read #3 (524288) -> 0
+read #4 (524288) -> 0
+read #5 (524288) -> 0
+read #6 (524288) -> 0
+read #7 (524288) -> 0
+read #8 (524288) -> 0
+read #9 (524288) -> 0
+BIOCGSTATS     -> 0
+   recv=0 drop=0
+===== variant 6
+libpcap libpcap version 1.10.1
+pcap_open_live -> ok, fd=3 datalink=1
+pcap_next_ex #0 -> 0 
+pcap_next_ex #1 -> 0 
+pcap_next_ex #2 -> 0 
+pcap_next_ex #3 -> 0 
+pcap_next_ex #4 -> 0 
+pcap_next_ex #5 -> 0 
+pcap_next_ex #6 -> 0 
+pcap_next_ex #7 -> 0 
+pcap_next_ex #8 -> 0 
+pcap_next_ex #9 -> 0 
+pcap_next_ex #10 -> 0 
+pcap_next_ex #11 -> 0 
+pcap_next_ex #12 -> 0 
+pcap_next_ex #13 -> 0 
+pcap_next_ex #14 -> 0 
+pcap_next_ex #15 -> 0 
+pcap_next_ex #16 -> 0 
+pcap_next_ex #17 -> 0 
+pcap_next_ex #18 -> 0 
+pcap_next_ex #19 -> 0 
+frames=0   recv=0 drop=0
