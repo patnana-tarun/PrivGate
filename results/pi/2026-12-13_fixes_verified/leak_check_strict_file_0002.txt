@@ -1,0 +1,104 @@
+check_leaks: policy strict, 1 file(s), 0.9 MB, 3045 frames, 6 TCP streams, 508 UDP packets (1.41 s)
+  canary type        checked  leaked  full partial not stored
+  ai                    7040       0     0       0       4232
+  authorization         3760       0     0       0       3760
+  card                  1880       0     0       0       1880
+  cookie                1880       0     0       0       1880
+  cvv                   1880       0     0       0       1880
+  email                 3757       0     0       0       3757
+  gps                  45441       0     0       0      28272
+  gps_2dec             28301    5727  5727       0      28272
+  gps_3dec             28486     559   559       0      28272
+  id                   16020       0     0       0      16016
+  mqtt_client_id           8       0     0       0          8
+  mqtt_password            8       0     0       0          8
+  mqtt_username            8       0     0       0          8
+  password              1877       0     0       0       1877
+  phone                 1880       0     0       0       1880
+  token                 3756       0     0       0       3756
+  vin                  28288       0     0       0      28284
+  vin_maker            28279       0     0       0      28276
+  canaries: 202549 checked, 6286 LEAKED, 0 not required under strict; positional: 0 compared, 182318 not stored
+  decoys:   1023 checked, 962 CHANGED
+    CHANGED timestamp    '"ts":"2026-12-13T17:45:31.803Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:45:33.453Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:45:34.703Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:45:36.153Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:45:37.503Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:45:39.004Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:45:40.303Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:45:41.953Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:45:43.303Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:45:44.553Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:45:46.103Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:45:47.353Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:45:48.903Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:45:49.953Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:45:51.703Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:45:52.853Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:45:54.403Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:45:55.653Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:45:57.503Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:45:58.553Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:46:00.003Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:46:01.353Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:46:02.803Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:46:04.253Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:46:05.504Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:46:07.053Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:46:08.403Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:46:09.853Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:46:11.303Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:46:12.654Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:46:13.703Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:46:15.153Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:46:16.303Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:46:17.953Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:46:19.303Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:46:20.853Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:46:22.303Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:46:23.853Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:46:25.103Z"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:46:26.353Z"': expected 1, found 0
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    LEAK ? gps_2dec [] split=- full: secret '51.10' in ['tcp 10.0.0.2:40324>10.0.0.1:1883']
+    ... 6246 more leaks (see --json)
+  RESULT: FAIL
