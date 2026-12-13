@@ -1,0 +1,16 @@
+[A] libpcap, promisc 0, + pcap_setfilter("")
+   setfilter ok (1 insns)
+   FRAMES=174 recv=181
+[B] libpcap, promisc 1, no setfilter
+   FRAMES=0 recv=0
+[C] libpcap, promisc 1, + setfilter  (= tcpdump)
+   setfilter ok (1 insns)
+   FRAMES=26 recv=35
+[D] raw bpf, BIOCSETF ret#k twice
+   FRAMES=40 recv=40
+[E] raw bpf, BIOCSETF 2-insn accept-all once
+   FRAMES=26 recv=26
+[F] raw bpf, opened O_RDONLY, no filter
+   FRAMES=0 recv=0
+[G] raw bpf, O_RDONLY + 2-insn filter
+   FRAMES=24 recv=24

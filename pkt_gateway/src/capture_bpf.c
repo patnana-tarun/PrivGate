@@ -12,6 +12,8 @@
  *                               full buffer
  *   BIOCSRTIMEOUT (timeval)     read() returns after 100 ms even if idle
  *   BIOCPROMISC                 optional
+ *   BIOCSETF   (accept-all)     QNX io-sock delivers nothing to a descriptor
+ *                               without a real filter (see capture_open_live)
  *   BIOCGDLT                    must be DLT_EN10MB (Ethernet)
  *   BIOCGBLEN  (u_int)          the size the kernel really uses; every read()
  *                               must ask for exactly this many bytes
@@ -29,6 +31,7 @@
     defined(__OpenBSD__) || defined(__APPLE__)
 #include <stdio.h>
 #include <stdlib.h>
+#include <stddef.h>
 #include <string.h>
 #include <errno.h>
 #include <fcntl.h>
@@ -84,15 +87,23 @@ static int bpf_next(capture_t *cap, uint8_t *out, uint32_t size, cap_frame_t *fr
         bpf->off  = 0;
     }
 
+    /* The header on the wire ends at bh_hdrlen: sizeof(struct bpf_hdr) also
+     * counts the struct's tail padding (26 vs 32 bytes on aarch64), and the
+     * kernel's bh_hdrlen (here 26) may be smaller than the sizeof. This is
+     * FreeBSD's SIZEOF_BPF_HDR; checking against sizeof rejected every
+     * record on QNX io-sock. */
+    const uint32_t min_hdr = (uint32_t)(offsetof(struct bpf_hdr, bh_hdrlen) +
+                                        sizeof(((struct bpf_hdr *)0)->bh_hdrlen));
     struct bpf_hdr header;
-    if (bpf->off + sizeof(header) > bpf->have) {
+    memset(&header, 0, sizeof(header));
+    if (bpf->off + min_hdr > bpf->have) {
         bpf_wipe(bpf);                           /* malformed tail           */
         return CAP_TIMEOUT;
     }
-    memcpy(&header, bpf->buf + bpf->off, sizeof(header));
+    memcpy(&header, bpf->buf + bpf->off, min_hdr);
     uint32_t hdrlen = header.bh_hdrlen;
     uint32_t caplen = header.bh_caplen;
-    if (hdrlen < sizeof(header) ||
+    if (hdrlen < min_hdr ||
         (uint64_t)bpf->off + hdrlen + caplen > bpf->have) {
         fprintf(stderr, "[bpf] malformed record (hdrlen %u caplen %u), "
                 "rest of buffer skipped\n", hdrlen, caplen);
@@ -218,6 +229,24 @@ int capture_open_live(capture_t *cap, const char *ifname, int promisc)
     }
     if (promisc && ioctl(bpf->fd, BIOCPROMISC, NULL) != 0) {
         fprintf(stderr, "[bpf] BIOCPROMISC '%s': %s\n", ifname, strerror(errno));
+        goto failed;
+    }
+    /* Accept-all filter: load the packet length, return it (= whole frame).
+     * Required on QNX 8.0 io-sock: a descriptor without a filter, or with
+     * only a single "ret #k" snaplen filter, is treated as writer-only and
+     * never receives a frame (BIOCGSTATS bs_recv stays 0), whatever
+     * net.bpf.optimize_writers says. Measured on a Pi 4 (QNX 8.0.0,
+     * 2026/06/05): no filter -> 0 frames; this 2-instruction filter -> all.
+     * tcpdump works there only because it always calls pcap_setfilter(). */
+    static struct bpf_insn accept_all[] = {
+        BPF_STMT(BPF_LD + BPF_W + BPF_LEN, 0),
+        BPF_STMT(BPF_RET + BPF_A, 0),
+    };
+    struct bpf_program program;
+    program.bf_len   = sizeof(accept_all) / sizeof(accept_all[0]);
+    program.bf_insns = accept_all;
+    if (ioctl(bpf->fd, BIOCSETF, &program) != 0) {
+        fprintf(stderr, "[bpf] BIOCSETF (accept-all): %s\n", strerror(errno));
         goto failed;
     }
     u_int dlt = 0;

@@ -31,7 +31,11 @@ fi
 
 stage=$(mktemp -d 2>/dev/null || echo /tmp/privgw_stage.$$)
 mkdir -p "$stage/build/www" "$stage/tools/pi" "$stage/results" "$stage/out" "$stage/tests/datasets"
-cp build/privgw build/privgw-sup build/privgw-web build/bench_sink build/cpu_hog "$stage/build/"
+# Binaries go over as NAME.new and are renamed on the Pi afterwards: QNX
+# refuses to overwrite the file of a running program ("dest open: Failure"
+# while the demo runs), but renaming over it is fine.
+BINS="privgw privgw-sup privgw-web bench_sink cpu_hog"
+for b in $BINS; do cp "build/$b" "$stage/build/$b.new"; done
 cp -R privgw_web/www/. "$stage/build/www/"
 for f in tools/at5_latency.sh tools/at6_fault_test.sh tools/at8_resmgr_test.sh tools/at9_soak.sh tools/pi/*.sh \
          tools/can_rules.example; do
@@ -52,4 +56,7 @@ if ! scp $SSH_OPTS -rp "$stage"/* "$PI:$DEST/" 2>/dev/null; then
     scp $SSH_OPTS -O -rp "$stage"/* "$PI:$DEST/" || { echo "deploy: scp failed"; exit 1; }
 fi
 rm -rf "$stage"
+ssh $SSH_OPTS "$PI" "cd $DEST/build && for b in $BINS; do mv -f \$b.new \$b || exit 1; done" \
+    || { echo "deploy: renaming the new binaries on the Pi failed"; exit 1; }
+echo "deploy: binaries replaced (restart the demo to run the new ones: demo_down.sh, demo_up.sh)"
 echo "deploy: done. On the Pi:  su  ->  cd \$(eval echo ~qnxuser)/$DEST  ->  sh tools/pi/pi_check.sh"

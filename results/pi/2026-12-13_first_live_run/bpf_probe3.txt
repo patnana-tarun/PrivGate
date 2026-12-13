@@ -1,0 +1,44 @@
+== A. tcpdump while demo runs
+[1] 12746805
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on genet0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+00:56:12.276406 IP 10.0.0.2.36808 > 10.0.0.1.22: Flags [P.], seq 1306463122:1306463158, ack 1093522001, win 75, options [nop,nop,TS val 2443951237 ecr 2887443441], length 36
+00:56:12.276628 IP 10.0.0.1.22 > 10.0.0.2.36808: Flags [P.], seq 1:37, ack 36, win 1027, options [nop,nop,TS val 2887443467 ecr 2443951237], length 36
+00:56:12.278533 IP 10.0.0.1.1883 > 10.0.0.2.48590: Flags [.], ack 1626954537, win 1027, options [nop,nop,TS val 1639012109 ecr 4058783947], length 0
+00:56:12.284413 IP 10.0.0.2.43140 > 10.0.0.1.8080: Flags [P.], seq 4003232650:4003233026, ack 574362589, win 63, options [nop,nop,TS val 1340728258 ecr 3060421188], length 376: HTTP: GET /api/v1/vehicles/status?token=1iwcYkfZTVLcR6bHz5HIDWxd6XMSM9pk&page=1 HTTP/1.1
+00:56:12.284509 IP 10.0.0.1.8080 > 10.0.0.2.43140: Flags [P.], seq 1:65, ack 376, win 1027, options [nop,nop,TS val 3060421643 ecr 1340728258], length 64: HTTP: HTTP/1.1 200 OK
+5 packets captured
+165 packets received by filter
+0 packets dropped by kernel
+[1]+  Done                       tcpdump -i genet0 -c 5 -n 2>&1
+== B. stop demo
+demo_down: stopped privgw-web (12116025)
+demo_down: stopped privgw-sup (12099640)
+demo_down: stopped bench_sink (12099638)
+demo_down: done. Restart log: /data/home/qnxuser/privgw/results/run/restarts.csv
+== C. probe after stop
+BIOCGSTATS     -> 0
+   recv=0 drop=0
+frames=0   recv=0 drop=0
+== D. tcpdump after stop
+[1] 12906549
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on genet0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+00:56:20.139611 IP6 fe80::2ecf:67ff:fe34:1d9b > ff02::16: HBH ICMP6, multicast listener report v2, 1 group record(s), length 28
+00:56:20.284660 IP 10.0.0.2.45601 > 10.0.0.1.5555: UDP, length 284
+00:56:20.284698 IP 10.0.0.1 > 10.0.0.2: ICMP 10.0.0.1 udp port 5555 unreachable, length 320
+00:56:20.307546 IP 10.0.0.2.50340 > 10.0.0.1.8088: Flags [S], seq 1883428844, win 64240, options [mss 1460,sackOK,TS val 4095385869 ecr 0,nop,wscale 10], length 0
+00:56:20.307564 IP 10.0.0.1.8088 > 10.0.0.2.50340: Flags [R.], seq 0, ack 1883428845, win 0, length 0
+5 packets captured
+33 packets received by filter
+0 packets dropped by kernel
+[1]+  Done                       tcpdump -i genet0 -c 5 -n 2>&1
+== E. io-sock setup
+     pid Arguments
+  282635 io-sock -m phy -m pci -m fdt -d genet -o config=/system/etc/io-sock/io-sock.conf -d qwdi_dhd_sdio-2_11-rpi4 
+crw-rw----+ 1 root root 0,   1 1970-01-01 00:00 /dev/bpf
+QNX_BUILDID=(GNU)7c347fac4d90cf5456714ee2254f7436
+NAME=tcpdump
+DESCRIPTION=tcpdump
+DATE=2025/04/08-18:41:16-EDT
+STATE=lookup
