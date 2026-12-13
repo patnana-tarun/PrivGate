@@ -336,10 +336,13 @@ int gw_set_policy_by_name(const char *name)
         return -1;
     }
     int old = atomic_exchange(&g_gw.policy_id, (int)id);
-    if (old != (int)id && !g_gw.cfg.quiet) {
-        printf("[privgw] policy %s -> %s\n", pg_policy_name((pg_policy_id_t)old),
-               pg_policy_name(id));
-        fflush(stdout);
+    if (old != (int)id) {
+        gw_policy_save();
+        if (!g_gw.cfg.quiet) {
+            printf("[privgw] policy %s -> %s\n", pg_policy_name((pg_policy_id_t)old),
+                   pg_policy_name(id));
+            fflush(stdout);
+        }
     }
     return 0;
 }
@@ -401,11 +404,13 @@ size_t gw_stats_json(char *buf, size_t size)
                   (unsigned long long)can->by_kind[PG_CAN_KIND_J1939],
                   g_gw.cfg.can_spec != NULL ? g_gw.cfg.can_opts.listen_only : -1);
     }
-    jb_printf(&jb, ",\"pkts\":%llu,\"bytes\":%llu,\"drops_bpf\":%llu,\"drops_ring\":%llu,",
+    jb_printf(&jb, ",\"pkts\":%llu,\"bytes\":%llu,\"drops_bpf\":%llu,\"drops_ring\":%llu,"
+              "\"ignored\":%llu,",
               (unsigned long long)atomic_load(&g_gw.pkts),
               (unsigned long long)atomic_load(&g_gw.bytes),
               (unsigned long long)atomic_load(&g_gw.drops_kernel),
-              (unsigned long long)atomic_load(&g_gw.drops_ring));
+              (unsigned long long)atomic_load(&g_gw.drops_ring),
+              (unsigned long long)atomic_load(&g_gw.ignored));
     jb_printf(&jb, "\"rejects\":{\"l2\":%llu,\"l3\":%llu,\"l4\":%llu,\"decode\":%llu,\"trunc\":%llu},",
               (unsigned long long)atomic_load(&g_gw.rejects_l2),
               (unsigned long long)atomic_load(&g_gw.rejects_l3),
@@ -591,6 +596,66 @@ static int write_atomic(const char *dir, const char *name, const char *text, siz
         return -1;
     }
     return 0;
+}
+
+/* ========================================= policy across restarts == */
+static pthread_mutex_t policy_save_lock = PTHREAD_MUTEX_INITIALIZER;
+static int policy_save_warned;
+
+void gw_policy_save(void)
+{
+    const char *dir = g_gw.cfg.out_dir;
+    if (dir == NULL) {
+        return;
+    }
+    pthread_mutex_lock(&policy_save_lock);       /* resmgr + main may race   */
+    char text[32];
+    int length = snprintf(text, sizeof(text), "%s\n",
+                          pg_policy_name((pg_policy_id_t)atomic_load(&g_gw.policy_id)));
+    if (length > 0 && write_atomic(dir, GW_POLICY_SAVE_FILE, text, (size_t)length) != 0 &&
+        !policy_save_warned) {
+        policy_save_warned = 1;
+        fprintf(stderr, "[privgw] warning: cannot save the policy to %s/%s (%s); "
+                "a restart would fall back to --policy\n", dir, GW_POLICY_SAVE_FILE,
+                strerror(errno));
+    }
+    pthread_mutex_unlock(&policy_save_lock);
+}
+
+int gw_policy_restore(void)
+{
+    uint32_t restarts = pg_hb_restart_count();
+    if (restarts == 0 || g_gw.cfg.out_dir == NULL) {
+        return 0;                                /* fresh start: --policy    */
+    }
+    char path[1024], text[32];
+    if (snprintf(path, sizeof(path), "%s/%s", g_gw.cfg.out_dir, GW_POLICY_SAVE_FILE) >=
+        (int)sizeof(path)) {
+        return 0;
+    }
+    int fd = open(path, O_RDONLY | O_CLOEXEC);
+    if (fd < 0) {
+        return 0;
+    }
+    ssize_t got = read(fd, text, sizeof(text) - 1);
+    close(fd);
+    if (got <= 0) {
+        return 0;
+    }
+    text[got] = '\0';
+    text[strcspn(text, " \t\r\n")] = '\0';
+    pg_policy_id_t id;
+    if (pg_policy_parse(text, &id) != 0) {
+        fprintf(stderr, "[privgw] restart %u: ignored unknown saved policy '%s' in %s\n",
+                (unsigned)restarts, text, path);
+        return 0;
+    }
+    int old = atomic_exchange(&g_gw.policy_id, (int)id);
+    /* always printed (also with -q): the operator must see why the policy
+     * differs from the command line */
+    fprintf(stderr, "[privgw] restart %u: restored policy %s from %s (command line: %s)\n",
+            (unsigned)restarts, pg_policy_name(id), path, pg_policy_name((pg_policy_id_t)old));
+    return 1;
 }
 
 /* Read dir/policy, trimmed. Returns 0 or -1 if missing. */

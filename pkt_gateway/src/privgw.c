@@ -84,6 +84,8 @@ static void usage(FILE *out)
         "  --zero-headers       store with L2-L4 headers zeroed (original mode)\n"
         "  --no-csum            do not recompute TCP/UDP checksums after masking\n"
         "  --promisc            put the interface in promiscuous mode\n"
+        "  --ignore-ports LIST|none  TCP/UDP ports never stored or tapped, e.g. 22,8088\n"
+        "                       (default for -i: 22,8088 = SSH + dashboard; else none)\n"
         "  --dev DIR|none       resource manager mount (QNX default /dev/privgw)\n"
         "  --state-dir DIR|none mirror stats/recent/policy as plain files\n"
         "                       (Linux default /tmp/privgw; QNX default none)\n"
@@ -133,6 +135,31 @@ static int parse_int(const char *text, long low, long high, long *out)
     return 0;
 }
 
+/* "22,8088" -> ports; "none" -> 0 ports. Returns the count or -1. */
+static int parse_ports(const char *text, uint16_t *ports, int max)
+{
+    if (strcmp(text, "none") == 0) {
+        return 0;
+    }
+    int count = 0;
+    const char *cursor = text;
+    while (*cursor != '\0') {
+        char *end;
+        errno = 0;
+        long value = strtol(cursor, &end, 10);
+        if (errno != 0 || end == cursor || value < 1 || value > 65535 || count >= max ||
+            (*end != ',' && *end != '\0')) {
+            return -1;
+        }
+        ports[count++] = (uint16_t)value;
+        cursor = *end == ',' ? end + 1 : end;
+        if (*end == ',' && *cursor == '\0') {
+            return -1;                                   /* trailing comma   */
+        }
+    }
+    return count > 0 ? count : -1;
+}
+
 static const char *base_name(const char *path)
 {
     const char *slash = strrchr(path, '/');
@@ -159,7 +186,7 @@ static int parse_args(int argc, char **argv)
     cfg->can_opts.listen_only = 1;
     cfg->can_opts.acker_ch    = -1;
     cfg->can_opts.tx_rate     = 200;
-    int out_set = 0, dev_set = 0, state_set = 0;
+    int out_set = 0, dev_set = 0, state_set = 0, ignore_set = 0;
 #ifdef __QNX__
     cfg->dev_dir      = "/dev/privgw";
     cfg->state_dir    = NULL;
@@ -288,6 +315,15 @@ static int parse_args(int argc, char **argv)
         } else if (strcmp(option, "--state-dir") == 0) {
             cfg->state_dir = strcmp(value, "none") == 0 ? NULL : value;
             state_set = 1;
+        } else if (strcmp(option, "--ignore-ports") == 0) {
+            int count = parse_ports(value, cfg->ignore_ports, GW_MAX_IGNORE_PORTS);
+            if (count < 0) {
+                fprintf(stderr, "privgw: --ignore-ports takes 'none' or up to %d ports "
+                        "1..65535 separated by commas, got '%s'\n", GW_MAX_IGNORE_PORTS, value);
+                return -1;
+            }
+            cfg->ignore_count = count;
+            ignore_set = 1;
         } else if (strcmp(option, "--lat-csv") == 0) {
             cfg->lat_csv = value;
         } else if (strcmp(option, "--duration") == 0) {
@@ -323,6 +359,12 @@ static int parse_args(int argc, char **argv)
             cfg->state_dir = "/tmp/privgw_can";
         }
 #endif
+    }
+    if (!ignore_set && cfg->iface != NULL) {
+        /* live Ethernet: leave out the gateway's own SSH and dashboard */
+        cfg->ignore_ports[0] = 22;
+        cfg->ignore_ports[1] = 8088;
+        cfg->ignore_count    = 2;
     }
     (void)dev_set;
     (void)state_set;
@@ -507,6 +549,9 @@ int main(int argc, char **argv)
     if (pg_hb_init() != 0) {
         fprintf(stderr, "[privgw] warning: heartbeat to the supervisor not available\n");
     }
+    /* before the first frame: a restart must not mask with --policy if the
+     * operator had chosen another one (saved by gw_set_policy_by_name) */
+    gw_policy_restore();
     int resmgr_started = 0;
     if (cfg->dev_dir != NULL) {
         if (pg_resmgr_start(cfg->dev_dir, cfg->prio_rm) != 0) {
@@ -526,16 +571,24 @@ int main(int argc, char **argv)
         return 1;
     }
     gw_set_self_priority(cfg->prio_pipe);         /* heartbeat keeps pace    */
+    gw_policy_save();                             /* out_dir exists now      */
 
     if (!cfg->quiet) {
         printf("[privgw] %s %s -> %s  policy %s  ring %u  rotate %llu B keep %u  "
                "prio cap/pipe/wr/rm %d/%d/%d/%d%s%s\n",
                g_gw.mode, g_gw.source, cfg->out_dir,
-               pg_policy_name(cfg->policy), cfg->ring_slots,
+               pg_policy_name((pg_policy_id_t)atomic_load(&g_gw.policy_id)), cfg->ring_slots,
                (unsigned long long)cfg->rotate_bytes, cfg->keep_files,
                cfg->prio_cap, cfg->prio_pipe, cfg->prio_wr, cfg->prio_rm,
                cfg->zero_headers ? "  zero-headers" : "",
                cfg->state_dir != NULL ? "  (state mirror on)" : "");
+        if (cfg->ignore_count > 0) {
+            printf("[privgw] not stored (--ignore-ports):");
+            for (int index = 0; index < cfg->ignore_count; index++) {
+                printf("%s%u", index == 0 ? " " : ",", (unsigned)cfg->ignore_ports[index]);
+            }
+            printf("\n");
+        }
         if (gw_is_can()) {
             printf("[privgw] link: CAN (LINKTYPE_CAN_SOCKETCAN 227), %d per-id rule(s)%s\n",
                    pg_can_rule_count(g_gw.can_state),

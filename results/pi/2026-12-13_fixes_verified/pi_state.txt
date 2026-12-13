@@ -1,0 +1,28 @@
+== privgw-sup.log
+[privgw-sup] supervising build/privgw: heartbeat 100 ms, 3 misses, backoff 200 ms, max restarts 0, priority 30
+[privgw-sup] started build/privgw pid 16093216 (restarts=0)
+[resmgr] serving /dev/privgw/{stats,recent,policy,clean} at priority 15
+[privgw-sup] child 16093216 healthy: first heartbeat 111 ms after start
+[privgw-sup] child 16093216 gone: signal 9 after 302 beats
+[privgw-sup] started build/privgw pid 16138272 (restarts=1)
+[privgw] restart 1: restored policy strict from /data/privgw/.privgw-policy (command line: standard)
+[resmgr] serving /dev/privgw/{stats,recent,policy,clean} at priority 15
+[privgw-sup] child 16138272 healthy: first heartbeat 127 ms after start
+[privgw-sup] restart: 2026-09-02T01:32:49.320Z,1,signal,9,365
+== restarts.csv (last 4 rows)
+2026-09-02T01:15:49.726Z,1,signal,9,1150
+2026-09-02T01:16:31.231Z,2,hang,9,414
+2026-09-02T01:17:31.330Z,3,hang,9,418
+2026-09-02T01:32:49.320Z,1,signal,9,365
+== policy now / saved
+strict
+strict
+== files
+total 3062
+drwxr-xr-x  2 qnxuser root    4096 2026-09-02 01:32 .
+drwxr-xr-x  7 root    root    4096 2026-09-02 00:43 ..
+-rw-r--r--  1 root    root       7 2026-09-02 01:32 .privgw-policy
+-rw-r--r--  1 root    root  346808 2026-09-02 01:32 privgw-20260902-013218-0001.pcap
+-rw-r--r--  1 root    root 1211905 2026-09-02 01:34 privgw-20260902-013249-0002.pcap.part
+== stats
+{"t":1788312878,"uptime_s":109,"pid":16138272,"mode":"live","iface":"genet0","link":"ethernet","pkts":9124,"bytes":5670343,"drops_bpf":0,"drops_ring":0,"ignored":4760,"rejects":{"l2":0,"l3":0,"l4":0,"decode":0,"trunc":0},"masked":{"password":144,"token":849,"email":292,"phone":148,"card":296,"vin":2903,"gps":3626,"id":2109,"ai":573},"masked_total":10940,"ai_flagged":0,"ml_scored":4351,"wiped":0,"tls_dropped":0,"lat_us":{"p50":32.767,"p99":393.215,"max":2579.185,"n":9124},"ml_ns":{"p50":6143,"p99":12287,"max":21574,"n":4351},"files":{"written":0,"bytes":1211905,"current":"privgw-20260902-013249-0002.pcap.part"},"restarts":1,"policy":"strict","model":"logreg-v1 (33 features)","frames_out":4364,"write_errors":0,"ring":1024,"ring_used":0}

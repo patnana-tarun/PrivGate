@@ -530,6 +530,23 @@ static void l4_process(gw_slot_t *slot, pg_rules_ctx_t *ctx)
         wipe_from(slot, ETH_HEADER_LEN + layers->ip_header_len);
         return;
     }
+    /* --ignore-ports: the gateway's own management traffic (SSH, dashboard).
+     * Not stored and not tapped: storing it recorded the dashboard's own
+     * responses (75% of a demo file), and `ssh ... cat /dev/privgw/clean`
+     * fed the clean stream back into the capture (8 MB/s loop until the
+     * writer stalled). Wiped like any other frame. */
+    if (g_gw.cfg.ignore_count > 0 &&
+        (layers->ip_protocol == 6 || layers->ip_protocol == 17)) {
+        for (int index = 0; index < g_gw.cfg.ignore_count; index++) {
+            uint16_t port = g_gw.cfg.ignore_ports[index];
+            if (layers->src_port == port || layers->dst_port == port) {
+                slot->verdict = GW_V_IGNORED;
+                memset(slot->data, 0, slot->caplen);
+                atomic_fetch_add_explicit(&g_gw.ignored, 1, memory_order_relaxed);
+                return;
+            }
+        }
+    }
     uint8_t *payload = slot->data + layers->payload_offset;
     uint32_t length  = layers->payload_len;
     uint32_t ip_end  = ETH_HEADER_LEN + layers->ip_total_len;
@@ -656,10 +673,12 @@ static void *writer_thread(void *argument)
             uint32_t record[4] = { slot->ts_sec, slot->ts_usec, slot->caplen, slot->wirelen };
             uint8_t header[16];
             memcpy(header, record, sizeof(header));
-            if (roll_write(&roller, header, slot->data, slot->caplen) == 0) {
-                atomic_fetch_add_explicit(&g_gw.frames_written, 1, memory_order_relaxed);
+            if (slot->verdict != GW_V_IGNORED) {      /* --ignore-ports       */
+                if (roll_write(&roller, header, slot->data, slot->caplen) == 0) {
+                    atomic_fetch_add_explicit(&g_gw.frames_written, 1, memory_order_relaxed);
+                }
+                gw_tap_push(header, slot->data, slot->caplen);
             }
-            gw_tap_push(header, slot->data, slot->caplen);
             /* FR-16: nothing of this frame stays in the ring */
             memset(slot->data, 0, slot->caplen);
             memset(&slot->layers, 0, sizeof(slot->layers));
