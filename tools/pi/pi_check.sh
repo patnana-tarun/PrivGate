@@ -42,7 +42,7 @@ crlf=$(grep -l "$(printf '\r')" tools/*.sh tools/pi/*.sh 2>/dev/null)
 
 # 5. architecture of the binaries
 if [ "$os" = "QNX" ] && command -v file >/dev/null 2>&1; then
-    file build/privgw | grep -qi "aarch64\|arm" && ok "privgw is an ARM binary" || warn "build/privgw: $(file build/privgw)"
+    file build/privgw | grep -qiE "aarch64|arm" && ok "privgw is an ARM binary" || warn "build/privgw: $(file build/privgw)"
 fi
 
 # 6. capture device

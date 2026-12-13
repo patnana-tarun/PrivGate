@@ -1,0 +1,36 @@
+== /system/bin/tcpdump
+[1] 13254709
+tcpdump: verbose output suppressed, use -v[v]... for full protocol decode
+listening on genet0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+00:57:47.175641 IP 10.0.0.2.36808 > 10.0.0.1.22: Flags [P.], seq 1306468006:1306468042, ack 1093527869, win 75, options [nop,nop,TS val 2444046135 ecr 2887538303], length 36
+00:57:47.175864 IP 10.0.0.1.22 > 10.0.0.2.36808: Flags [P.], seq 1:37, ack 36, win 1027, options [nop,nop,TS val 2887538359 ecr 2444046135], length 36
+00:57:47.195895 IP 10.0.0.2.36808 > 10.0.0.1.22: Flags [P.], seq 36:72, ack 37, win 75, options [nop,nop,TS val 2444046155 ecr 2887538359], length 36
+3 packets captured
+140 packets received by filter
+0 packets dropped by kernel
+[1]+  Done                       $t -i genet0 -c 3 -n 2>&1
+== ./tcpdump.pi
+[1] 13271093
+tcpdump.pi: verbose output suppressed, use -v[v]... for full protocol decode
+listening on genet0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+00:57:50.285991 IP 10.0.0.2.45601 > 10.0.0.1.5555: UDP, length 284
+00:57:50.286037 IP 10.0.0.1 > 10.0.0.2: ICMP 10.0.0.1 udp port 5555 unreachable, length 320
+00:57:50.336346 IP 10.0.0.2.45601 > 10.0.0.1.5555: UDP, length 412
+3 packets captured
+28 packets received by filter
+0 packets dropped by kernel
+[1]+  Done                       $t -i genet0 -c 3 -n 2>&1
+== ./tcpdump.sdp
+[1] 13287477
+tcpdump.sdp: verbose output suppressed, use -v[v]... for full protocol decode
+listening on genet0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+00:57:53.245600 IP6 fe80::2ecf:67ff:fe34:1d9b > ff02::16: HBH ICMP6, multicast listener report v2, 1 group record(s), length 28
+00:57:53.286170 IP 10.0.0.2.45601 > 10.0.0.1.5555: UDP, length 284
+00:57:53.286209 IP 10.0.0.1 > 10.0.0.2: ICMP 10.0.0.1 udp port 5555 unreachable, length 320
+3 packets captured
+25 packets received by filter
+0 packets dropped by kernel
+[1]+  Done                       $t -i genet0 -c 3 -n 2>&1
+== probe from /tmp
+   recv=0 drop=0
+pi copy identical
