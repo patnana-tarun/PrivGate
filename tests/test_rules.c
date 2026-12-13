@@ -203,6 +203,15 @@ static const rule_case_t rule_cases[] = {
     { X, "{\"gps\":\"48.137154,11.576124\"}", "{\"gps\":\"**.******,**.******\"}", PG_MASK_GPS },
     { S, "{\"coords\":[48.137154, 11.576124]}", "{\"coords\":[48.130000, 11.570000]}", PG_MASK_GPS },
     { S, "fix at 48.137154, 11.576124 now", "fix at 48.13****, 11.57**** now", PG_MASK_GPS },
+    /* GPS as integer 1e-N degrees (found on the Pi, 14 Dec 2026) */
+    { S, "{\"lat_e7\":481371543,\"lon_e7\":115761249}", "{\"lat_e7\":481300000,\"lon_e7\":115700000}", PG_MASK_GPS },
+    { X, "{\"lat_e7\":481371543,\"lon_e7\":115761249}", "{\"lat_e7\":000000000,\"lon_e7\":000000000}", PG_MASK_GPS },
+    { L, "{\"latitudeE7\":481371543}", "{\"latitudeE7\":481370000}", PG_MASK_GPS },
+    { S, "lat_e7=-481371543&speed_e7=123456789", "lat_e7=-4813*****&speed_e7=123456789", PG_MASK_GPS },
+    { S, "{\"lon_1e7\":\"-1157612\"}", "{\"lon_1e7\":\"-11*****\"}", PG_MASK_GPS },
+    { S, "{\"lat_e5\":4813715,\"lon_e7\":123456}", "{\"lat_e5\":4813000,\"lon_e7\":100000}", PG_MASK_GPS },
+    { S, "{\"gps_lat_e7\":[481371543,115761249]}", "{\"gps_lat_e7\":[481300000,115700000]}", PG_MASK_GPS },
+    { S, "{\"speed_e7\":123456789,\"heading_e7\":1234}", "{\"speed_e7\":123456789,\"heading_e7\":1234}", -1 },
     { S, "{\"lat\":48.13}", "{\"lat\":48.13}", -1 },
     /* free text: e-mail, card, phone */
     { S, "contact alice.driver@example.com now", "contact ************@example.com now", PG_MASK_EMAIL },
@@ -1064,6 +1073,211 @@ static void test_leak_regressions(void)
     group_done("leak regressions (AI cut, phone, topic VIN, HTML, red team)");
 }
 
+/* --------------------------------------- Pi strict edge cases (14 Dec) --
+ * Leaks found end to end on the Raspberry Pi under strict
+ * (results/pi/2026-12-14_strict_edge_cases): gzip body, UTF-16 body,
+ * VIN in a DNS name, base64 token starting with '/' (GPS 1e-7 integers are
+ * rule-table cases). Each fix also has decoys that must stay unchanged. */
+static pg_pkt_meta_t udp_meta(uint16_t sport, uint16_t dport)
+{
+    pg_pkt_meta_t meta = tcp_meta(sport, dport, 0, 0);
+    meta.l4_proto = 17;
+    return meta;
+}
+
+/* pg_sanitize writes only '*' / '0': part of a segment is starred, a whole
+ * segment is wiped through res.wipe (the caller zeroes it) */
+static int all_star(const uint8_t *b, uint32_t n)
+{
+    for (uint32_t i = 0; i < n; i++) {
+        if (b[i] != '*') {
+            return 0;
+        }
+    }
+    return 1;
+}
+
+static int has_bytes(const uint8_t *hay, uint32_t n, const uint8_t *needle, uint32_t len)
+{
+    for (uint32_t i = 0; i + len <= n; i++) {
+        if (memcmp(hay + i, needle, len) == 0) {
+            return 1;
+        }
+    }
+    return 0;
+}
+
+static void test_pi_strict_edges(void)
+{
+    pg_policy_t strict = rule_policy(PG_POLICY_STRICT);
+    pg_policy_t standard = rule_policy(PG_POLICY_STANDARD);
+    pg_counts_t counts;
+    pg_rules_ctx_t ctx;
+    pg_flow_table_t *flows = pg_flow_table_create();
+    uint8_t buf[1024];
+    pg_result_t res;
+
+    /* 1. gzip body: headers scanned, body wiped, the rest of the body in the
+     *    next segment wiped (Content-Length), the next request handled normally */
+    static const uint8_t gz[] = { 0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03,
+                                  0xab, 0x56, 0x2a, 0x48, 0x2c, 0x2e, 0x2e, 0xcf, 0x2f, 0x4a };
+    const char *h1 = "POST /api/v1/upload HTTP/1.1\r\nHost: x\r\nContent-Encoding: gzip\r\n"
+                     "X-Api-Key: k3yk3yk3yk3yk3y\r\nContent-Length: 40\r\n\r\n";
+    uint32_t hl = (uint32_t)strlen(h1);
+    for (int policy = 0; policy < 2; policy++) {
+        init_ctx(&ctx, policy ? &strict : &standard, &counts, flows);
+        pg_flow_table_reset(flows);
+        memcpy(buf, h1, hl);
+        memcpy(buf + hl, gz, sizeof(gz));
+        pg_pkt_meta_t m = tcp_meta(40100, 8080, 1, 0x18);
+        res = pg_sanitize(&ctx, &m, buf, hl + (uint32_t)sizeof(gz));
+        check(!res.wipe && all_star(buf + hl, sizeof(gz)), "gzip body wiped in the header segment");
+        check(memcmp(buf, "POST /api/v1/upload", 19) == 0 && !contains(buf, hl, "k3yk3y"),
+              "gzip request: headers kept and still masked");
+        const char *next = "POST /login HTTP/1.1\r\nHost: x\r\n\r\npassword=hunter2&x=1";
+        uint32_t nl = (uint32_t)strlen(next);
+        memcpy(buf, gz, sizeof(gz));                       /* body bytes 20..39 */
+        memcpy(buf + sizeof(gz), next, nl);
+        pg_pkt_meta_t m2 = tcp_meta(40100, 8080, 1 + hl + (uint32_t)sizeof(gz), 0x18);
+        res = pg_sanitize(&ctx, &m2, buf, (uint32_t)sizeof(gz) + nl);
+        check(!res.wipe && all_star(buf, sizeof(gz)), "gzip body continuation wiped (Content-Length)");
+        check(contains(buf + sizeof(gz), nl, "POST /login") &&
+              contains(buf + sizeof(gz), nl, "password=*******&x=1"),
+              "request after the gzip body: kept and masked, not wiped");
+    }
+    /* no Content-Length (chunked): wiped until the next HTTP message */
+    init_ctx(&ctx, &standard, &counts, flows);
+    pg_flow_table_reset(flows);
+    const char *h2 = "HTTP/1.1 200 OK\r\nContent-Encoding: br\r\nTransfer-Encoding: chunked\r\n\r\n";
+    uint32_t h2l = (uint32_t)strlen(h2);
+    memcpy(buf, h2, h2l);
+    memcpy(buf + h2l, "14\r\npassword=hunter2xx", 22);
+    pg_pkt_meta_t mc = tcp_meta(8080, 40101, 1, 0x18);
+    pg_sanitize(&ctx, &mc, buf, h2l + 22);
+    check(all_star(buf + h2l, 22), "brotli chunked body wiped");
+    memcpy(buf, "\r\n0\r\n\r\nmore=secretpw123", 23);
+    mc = tcp_meta(8080, 40101, 1 + h2l + 22, 0x18);
+    res = pg_sanitize(&ctx, &mc, buf, 23);
+    check(res.wipe, "body without Content-Length wiped up to the next message");
+    /* headers cut by the segment end, gzip body in the next segment */
+    init_ctx(&ctx, &strict, &counts, flows);
+    pg_flow_table_reset(flows);
+    const char *h3a = "POST /a HTTP/1.1\r\nHost: x\r\nContent-Encoding: gz";
+    uint32_t h3al = (uint32_t)strlen(h3a);
+    memcpy(buf, h3a, h3al);
+    pg_pkt_meta_t ms = tcp_meta(40102, 8080, 1, 0x18);
+    pg_sanitize(&ctx, &ms, buf, h3al);
+    memcpy(buf, "ip\r\n\r\n", 6);
+    memcpy(buf + 6, gz, sizeof(gz));
+    ms = tcp_meta(40102, 8080, 1 + h3al, 0x18);
+    res = pg_sanitize(&ctx, &ms, buf, 6 + (uint32_t)sizeof(gz));
+    check(res.wipe || !has_bytes(buf, 6 + (uint32_t)sizeof(gz), gz + 10, 10),
+          "gzip body after headers split across segments: wiped");
+    /* decoy: identity / utf-8 JSON bodies are masked as usual, not wiped */
+    init_ctx(&ctx, &standard, &counts, flows);
+    pg_flow_table_reset(flows);
+    const char *plain = "POST /t HTTP/1.1\r\nContent-Encoding: identity\r\nContent-Type: application/json; "
+                        "charset=utf-8\r\n\r\n{\"speed_kph\":87.4,\"password\":\"hunter2\"}";
+    uint32_t pl = (uint32_t)strlen(plain);
+    memcpy(buf, plain, pl);
+    pg_pkt_meta_t mp = tcp_meta(40103, 8080, 1, 0x18);
+    pg_sanitize(&ctx, &mp, buf, pl);
+    check(contains(buf, pl, "{\"speed_kph\":87.4,\"password\":\"*******\"}"),
+          "decoy: identity / utf-8 JSON body masked, not wiped");
+
+    /* 2. UTF-16 / UTF-32 bodies and payloads */
+    uint8_t wide[256];
+    const char *js = "{\"password\":\"Hunter2xyzSecret\"}";
+    uint32_t jl = (uint32_t)strlen(js), wl = 0;
+    for (uint32_t i = 0; i < jl; i++) {
+        wide[wl++] = (uint8_t)js[i];
+        wide[wl++] = 0;
+    }
+    static const uint8_t pw16[] = { 'H', 0, 'u', 0, 'n', 0, 't', 0, 'e', 0, 'r', 0, '2', 0 };
+    for (int variant = 0; variant < 2; variant++) {
+        init_ctx(&ctx, &strict, &counts, flows);
+        pg_flow_table_reset(flows);
+        const char *hh = variant ? "POST /u HTTP/1.1\r\nContent-Type: application/json\r\n\r\n"
+                                 : "POST /u HTTP/1.1\r\nContent-Type: application/json; charset=utf-16le\r\n\r\n";
+        uint32_t hhl = (uint32_t)strlen(hh);
+        memcpy(buf, hh, hhl);
+        memcpy(buf + hhl, wide, wl);
+        pg_pkt_meta_t mu = tcp_meta(40104, 8080, 1, 0x18);
+        res = pg_sanitize(&ctx, &mu, buf, hhl + wl);
+        check(res.wipe || !has_bytes(buf, hhl + wl, pw16, sizeof(pw16)),
+              variant ? "UTF-16 body (NUL pattern, no charset) wiped" : "UTF-16 body (charset) wiped");
+    }
+    init_ctx(&ctx, &standard, &counts, NULL);
+    memcpy(buf, wide, wl);
+    pg_pkt_meta_t mud = udp_meta(40105, 5555);
+    res = pg_sanitize(&ctx, &mud, buf, wl);
+    check(res.wipe, "UTF-16 JSON over UDP wiped");
+    uint8_t bom[64] = { 0xFF, 0xFE };
+    memcpy(bom + 2, pw16, sizeof(pw16));
+    res = pg_sanitize(&ctx, &mud, bom, 2 + (uint32_t)sizeof(pw16));
+    check(res.wipe, "UTF-16 with BOM wiped");
+    uint8_t bin[64], bin_copy[64];
+    for (uint32_t i = 0; i < sizeof(bin); i++) {
+        bin[i] = (uint8_t)(i * 37u + 11u);
+    }
+    memcpy(bin_copy, bin, sizeof(bin));
+    res = pg_sanitize(&ctx, &mud, bin, sizeof(bin));
+    check(!res.wipe && memcmp(bin, bin_copy, sizeof(bin)) == 0, "decoy: other binary UDP payload kept");
+    pg_flow_table_destroy(flows);
+
+    /* 4. VIN as a DNS name label (UDP 53 / mDNS 5353) */
+    static const uint8_t dns_q[] = {
+        0x12, 0x34, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        17, '1', 'h', 'g', 'c', 'm', '8', '2', '6', '3', '3', 'a', '0', '0', '4', '3', '5', '2',
+        5, 'f', 'l', 'e', 'e', 't', 7, 'e', 'x', 'a', 'm', 'p', 'l', 'e', 0, 0x00, 0x01, 0x00, 0x01 };
+    static const uint8_t dns_decoy[] = {
+        0x12, 0x35, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        17, 'a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'j', 'k', 'l', 'm', 'n', 'p', 'r', 's', 't',
+        7, 'u', 'p', 'd', 'a', 't', 'e', 's', 3, 'c', 'o', 'm', 0, 0x00, 0x01, 0x00, 0x01 };
+    for (int policy = 0; policy < 2; policy++) {
+        init_ctx(&ctx, policy ? &strict : &standard, &counts, NULL);
+        memcpy(buf, dns_q, sizeof(dns_q));
+        pg_pkt_meta_t md = udp_meta(40106, policy ? 5353 : 53);
+        pg_sanitize(&ctx, &md, buf, sizeof(dns_q));
+        check(!contains(buf, sizeof(dns_q), "82633a004352") &&
+              (policy ? buf[13] == '*' : memcmp(buf + 13, "1hg*", 4) == 0) &&
+              counts.masked[PG_MASK_VIN] == 1,
+              policy ? "DNS VIN label masked (strict: all 17)" : "DNS VIN label masked (standard: maker kept)");
+        memcpy(buf, dns_decoy, sizeof(dns_decoy));
+        pg_sanitize(&ctx, &md, buf, sizeof(dns_decoy));
+        check(memcmp(buf, dns_decoy, sizeof(dns_decoy)) == 0, "decoy: DNS name without a VIN kept");
+    }
+
+    /* 5. base64 token starting with '/' under an unknown key (real model) */
+    pg_policy_t real_strict, real_standard;
+    pg_policy_get(PG_POLICY_STRICT, &real_strict);
+    pg_policy_get(PG_POLICY_STANDARD, &real_standard);
+    static const struct { const char *in; const char *secret; int masked; } tok[] = {
+        { "{\"ctx2\":\"/6/8NQcmsobb0dxL8VF2vk9s+xIY6KV1gzSJ\"}", "8NQcmsobb0dx", 1 },
+        { "{\"blob\":\"/9j/4AAQSkZJRgABAQAAAQABAADxyz\"}", "4AAQSkZJRgAB", 1 },
+        { "{\"path\":\"/api/v1/vehicles/status/page/2\"}", "/api/v1/vehicles", 0 },
+        { "{\"img\":\"/static/img/logo-header-2026.png\"}", "/static/img/logo", 0 },
+        { "{\"next\":\"/reset/password/Zq8Lm2Pz9Rt4Kv8Nw3Jd6Hs1Fb5Gc0Ya\"}", "Zq8Lm2Pz9Rt4Kv8N", 1 },
+    };
+    for (int policy = 0; policy < 2; policy++) {
+        for (size_t i = 0; i < sizeof(tok) / sizeof(tok[0]); i++) {
+            init_ctx(&ctx, policy ? &real_strict : &real_standard, &counts, NULL);
+            uint32_t tl = (uint32_t)strlen(tok[i].in);
+            memcpy(buf, tok[i].in, tl);
+            pg_pkt_meta_t mt = udp_meta(40107, 5555);
+            pg_sanitize(&ctx, &mt, buf, tl);
+            int gone = !contains(buf, tl, tok[i].secret);
+            if (gone != tok[i].masked) {
+                print_escaped("in ", (const uint8_t *)tok[i].in, tl);
+                print_escaped("out", buf, tl);
+            }
+            check(gone == tok[i].masked, tok[i].masked ? "'/'-base64 / path token masked"
+                                                       : "decoy: URL path value kept");
+        }
+    }
+    group_done("Pi strict edge cases (gzip, UTF-16, DNS VIN, '/' base64)");
+}
+
 int main(void)
 {
     test_policies();
@@ -1074,6 +1288,7 @@ int main(void)
     test_tls_binary_flows();
     test_ml();
     test_leak_regressions();
+    test_pi_strict_edges();
     if (failures) {
         printf("[rules-test] %d CHECK(S) FAILED\n", failures);
         return 1;
