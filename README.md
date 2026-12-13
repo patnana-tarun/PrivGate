@@ -131,7 +131,7 @@ build/privgw-sup -- build/privgw -i genet0 -o ./out -s 8M -k 10 --policy standar
 build/privgw-web -p 8088 -b 10.0.0.1 --dev /dev/privgw --raw-url http://10.0.0.2:8090/raw
 ```
 
-Interface name on the Pi 4: `genet0` (check with `ifconfig -l`). The scripts detect it themselves. Every step, including flashing the card, addresses and the fake fleet on the laptop: [docs/hackathon/TEAM_TODO.md](docs/hackathon/TEAM_TODO.md).
+Interface name on the Pi 4: `genet0` (check with `ifconfig -l`). The scripts detect it themselves. Every step, including flashing the card, addresses and the fake fleet on the laptop: [docs/hackathon/TEAM_TODO.md](docs/hackathon/TEAM_TODO.md). Day-to-day start, data access, stop and troubleshooting: [docs/RUNBOOK.md](docs/RUNBOOK.md).
 
 ### CAN bus (Pi 4 + CAN HAT)
 

@@ -4,6 +4,7 @@
 
 ```text
 docs/
+├── RUNBOOK.md        run the Pi demo from scratch: start, data, stop, troubleshooting
 ├── ARCHITECTURE.md   how it works: processes, threads, ring, fail closed, CAN bus
 ├── INTERFACES.md     the contract: CLI flags, /dev/privgw files, JSON formats
 ├── VALIDATION.md     acceptance tests AT-1 … AT-12 with real numbers
@@ -18,6 +19,7 @@ docs/
 
 | Page | Read it when |
 | --- | --- |
+| [RUNBOOK.md](RUNBOOK.md) | You are at the bench with the Pi switched off and want it running: clock, start, dashboard, where the clean pcaps are, leak check, stop, troubleshooting |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | You want processes, threads, the ring and slot wiping, fail-closed rules, policies, the trust boundary, the heartbeat timing and the CAN bus path (section 9) |
 | [INTERFACES.md](INTERFACES.md) | You need the exact flags (`-i`, `--can`, `-r`), files, ports and JSON formats (the contract between the programs) |
 | [VALIDATION.md](VALIDATION.md) | You want AT-1 to AT-12 with status and real numbers, the failures we found and fixed, and the test environment |
