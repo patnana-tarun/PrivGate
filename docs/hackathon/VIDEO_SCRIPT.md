@@ -102,7 +102,7 @@ Quiet room, phone or headset microphone 15 cm away, one take per shot. Speak slo
 | On-device model | recall 0.928, false-positive rate 0.061; 631 ns per call | **laptop** | `docs/VALIDATION.md` (AT-7) |
 | CAN bus | 0 of 732 canary checks leaked | **laptop** | `docs/VALIDATION.md` (AT-12) |
 
-**Do not say:** "Pi 5" (the runs are on a Pi 4), "GDPR compliant", "guaranteed", "safety-certified", "zero latency", or 202 ms as a Pi number. Do not show the CAN path as running on the Pi until AT-12 passes. Before shot 6, confirm on the Pi that a policy change survives a restart before claiming it.
+**Do not say:** any board but the Pi 4 (every run is on a Pi 4), "GDPR compliant", "guaranteed", "safety-certified", "zero latency", or 202 ms as a Pi number. Do not show the CAN path as running on the Pi until AT-12 passes. Before shot 6, confirm on the Pi that a policy change survives a restart before claiming it.
 
 ## 5. If something goes wrong on recording day
 

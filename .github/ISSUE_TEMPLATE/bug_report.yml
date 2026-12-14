@@ -26,7 +26,6 @@ body:
       label: Platform
       options:
         - QNX 8.0 on Raspberry Pi 4
-        - QNX 8.0 on Raspberry Pi 5
         - QNX 8.0 under QEMU
         - Linux laptop
         - Raspberry Pi OS

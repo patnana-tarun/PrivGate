@@ -49,7 +49,7 @@ bench_sink -q &                                   # accepts 1883 + 8080 TCP, 555
 privgw-sup -- privgw -i genet0 -o /data/privgw -s 8M -k 0 --policy standard &
 privgw-web --raw-url http://10.0.0.2:8090/raw &   # dashboard on :8088
 ```
-(`genet0` = Pi 4; check `ifconfig` for the Pi 5 name.)
+(`genet0` = the Pi 4's Ethernet port; check with `ifconfig`.)
 
 On the **laptop**:
 

@@ -28,7 +28,7 @@ export PATH       := $(QNX_HOST)/usr/bin:$(QNX_BASE)/host/common/bin:$(PATH)
 endif
 
 QCC        ?= qcc
-QNX_TARGET_VARIANT ?= gcc_ntoaarch64le     # Raspberry Pi 4/5 (use gcc_ntox86_64 for x86 / QEMU)
+QNX_TARGET_VARIANT ?= gcc_ntoaarch64le     # Raspberry Pi 4 (use gcc_ntox86_64 for x86 / QEMU)
 QCC_FLAGS  := -V$(strip $(QNX_TARGET_VARIANT)) -Wall -O2
 QNX_LIBS   := -lsocket -lm
 BUILD_DIR  := build

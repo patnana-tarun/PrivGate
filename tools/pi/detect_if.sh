@@ -4,8 +4,7 @@
 #
 #   IF=$(sh tools/pi/detect_if.sh)
 #
-# Pi 4 is normally `genet0`; Pi 5 uses the Cadence GEM driver (devs-cgem),
-# so expect `cgem0` (unverified: confirm with ifconfig).
+# On the Pi 4 the wired port is normally `genet0`.
 # Order of preference:
 #   1. $IFACE if set (manual override, always wins)
 #   2. the interface that carries the bench address $PI_IP (default 10.0.0.1)

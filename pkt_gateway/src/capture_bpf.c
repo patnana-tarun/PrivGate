@@ -212,7 +212,7 @@ int capture_open_live(capture_t *cap, const char *ifname, int promisc)
     memcpy(request.ifr_name, ifname, strlen(ifname) + 1);
     if (ioctl(bpf->fd, BIOCSETIF, &request) != 0) {
         fprintf(stderr, "[bpf] BIOCSETIF '%s': %s (check the name with ifconfig; "
-                "Pi 4: genet0, Pi 5: see ifconfig)\n", ifname, strerror(errno));
+                "Pi 4: genet0)\n", ifname, strerror(errno));
         goto failed;
     }
     u_int one = 1;

@@ -170,7 +170,7 @@ The loop then sees the flag, detaches the paths with `resmgr_detach()` and exits
 ### Step 8: try it
 
 ```sh
-qcc -Vgcc_ntoaarch64le -o demo_rm demo_rm.c    # Pi 4/5 (the repo Makefile uses this variant); gcc_ntox86_64 for QEMU
+qcc -Vgcc_ntoaarch64le -o demo_rm demo_rm.c    # Pi 4 (the repo Makefile uses this variant); gcc_ntox86_64 for QEMU
 scp demo_rm qnxuser@10.0.0.1:/tmp/
 # on the Pi, as root
 /tmp/demo_rm &
@@ -271,7 +271,7 @@ MsgReceivePulse(s->attach->chid, &pulse, sizeof(pulse), NULL);   /* ETIMEDOUT: q
 ### Step 14: kill it and watch
 
 ```sh
-build/privgw-sup --log restarts.csv --pidfile privgw.pid -- build/privgw -i cgem0 -o ./out      # Pi 5 (Pi 4: genet0)
+build/privgw-sup --log restarts.csv --pidfile privgw.pid -- build/privgw -i genet0 -o ./out     # Pi 4
 kill -9 $(cat privgw.pid)          # crash: restarts after the backoff (default 200 ms)
 kill -STOP $(cat privgw.pid)       # hang: no beats, 3 missed, then SIGKILL and restart
 cat restarts.csv                   # time_iso, restart_no, reason, exit_status, downtime_ms

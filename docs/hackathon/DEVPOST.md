@@ -10,7 +10,7 @@ Vehicle test benches log CAN, MQTT, HTTP and UDP traffic for weeks. The same fil
 
 ## What it does
 
-PrivGate taps a bench network on a Raspberry Pi 5 running QNX 8.0. It captures frames live, masks personal data (passwords, tokens, e-mail, phone, cards, driver ids, VIN serials, GPS precision) and writes only masked frames to rolling pcap files that Wireshark opens. Speeds, temperatures and fault codes stay readable. A 33-feature on-device model also masks secret-looking values under keys it has never seen. Three policies (lenient, standard, strict) switch live with `echo strict > /dev/privgw/policy` or a dashboard button. Anything it cannot inspect is wiped, never passed through. If the gateway crashes or hangs, a supervisor restarts it.
+PrivGate taps a bench network on a Raspberry Pi 4 running QNX 8.0. It captures frames live, masks personal data (passwords, tokens, e-mail, phone, cards, driver ids, VIN serials, GPS precision) and writes only masked frames to rolling pcap files that Wireshark opens. Speeds, temperatures and fault codes stay readable. A 33-feature on-device model also masks secret-looking values under keys it has never seen. Three policies (lenient, standard, strict) switch live with `echo strict > /dev/privgw/policy` or a dashboard button. Anything it cannot inspect is wiped, never passed through. If the gateway crashes or hangs, a supervisor restarts it.
 
 It also taps the CAN bus. On a Raspberry Pi 4 with a two-channel MCP2515 CAN HAT, the gateway drives the controller itself in listen-only mode, so it never transmits on the vehicle bus. It masks VINs in OBD-II and UDS diagnostics (reassembling ISO-TP on the fly, also CAN FD and 29-bit ids), UDS security-access seeds and keys, J1939 vehicle position, VIN and driver id, and signals named in a per-id rule file. Under the strict policy, any CAN id it does not know is wiped. The clean file still opens in Wireshark's CAN, ISO-TP, UDS and J1939 dissectors.
 
@@ -33,7 +33,7 @@ Four parts: `privgw` (capture, ring of 1024 slots, L2/L3/L4 threads at priority 
 
 ## Build and run
 
-QNX SDP 8.0, toolchain `qcc -Vgcc_ntoaarch64le`, target Raspberry Pi 5 (Ethernet) and Pi 4 with an MCP2515 CAN HAT, both on the QNX 8.0 Quick Start Target Image. `make` builds the QNX binaries; `tools/pi/deploy.sh` copies them and `tools/pi/demo_up.sh` starts the demo. Laptop-only replay: `make host && make host-test`. Full steps are in the README.
+QNX SDP 8.0, toolchain `qcc -Vgcc_ntoaarch64le`, target Raspberry Pi 4 (Ethernet, and CAN with an MCP2515 CAN HAT) on the QNX 8.0 Quick Start Target Image. `make` builds the QNX binaries; `tools/pi/deploy.sh` copies them and `tools/pi/demo_up.sh` starts the demo. Laptop-only replay: `make host && make host-test`. Full steps are in the README.
 
 ## What we built during the hackathon
 

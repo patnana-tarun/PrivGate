@@ -119,7 +119,7 @@ typedef struct {
 
 /* ------------------------------------------------------- board check -- */
 /* The register addresses are the Pi 4's (BCM2711). On any other board,
- * a Pi 5 (BCM2712 + RP1) in particular, the same physical addresses are
+ * the same physical addresses are
  * other devices, so refuse to touch them. PRIVGW_MCP2515_ANY_BOARD=1
  * overrides the check (e.g. a Compute Module 4 whose name is unknown).
  * Returns 1 for a Pi 4, 0 otherwise; prints what it found. */
@@ -133,7 +133,7 @@ static int board_is_pi4(void)
 #ifdef __QNX__
     /* cpuinfo: the CPU name lives in the syspage strings section; on ARM
      * the cpu field holds MIDR (part number bits 15..4: 0xD08 Cortex-A72,
-     * the Pi 4's core; the Pi 5 has 0xD0B Cortex-A76). */
+     * the Pi 4's core). */
     const struct cpuinfo_entry *ci = SYSPAGE_ENTRY(cpuinfo);
     const char *name = SYSPAGE_ENTRY(strings)->data + ci->name;
     unsigned part = (unsigned)((ci->cpu >> 4) & 0xFFFu);

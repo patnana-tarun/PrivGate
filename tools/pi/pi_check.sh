@@ -91,7 +91,7 @@ done
     echo "addr:  ${addr:-unknown}"
     echo "temp:  ${temp:-not readable}"
     echo "cpus:  $(pidin info 2>/dev/null | sed -n 's/.*Processor[0-9]*: *//p' | head -n 1)"
-    echo "pi:    ${PI_MODEL:-set PI_MODEL=\"Raspberry Pi 5 8GB\" when running this}"
+    echo "pi:    ${PI_MODEL:-set PI_MODEL=\"Raspberry Pi 4 Model B\" when running this}"
 } > "$ENV_FILE"
 echo "----"
 echo "wrote $ENV_FILE; $fails FAIL, $warns WARN"

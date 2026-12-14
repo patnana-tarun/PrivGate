@@ -78,14 +78,14 @@ Work top to bottom and tick each box. Every step says **where** you type it:
 
 | Item | Notes |
 | --- | --- |
-| Raspberry Pi 4 (2/4/8 GB) **or** Pi 5 | Check which one you have (3.1) |
+| Raspberry Pi 4 (2/4/8 GB) | The only board we use |
 | microSD card, 16 GB or more | The QNX image is about 12.5 GB |
-| Official USB-C power supply | Pi 4: 5.1 V / 3 A. Pi 5: 5.1 V / 5 A (27 W) |
+| Official USB-C power supply | 5.1 V / 3 A |
 | Ethernet cable | Laptop ↔ Pi directly. A USB-Ethernet adapter on the laptop is fine |
 | micro-HDMI cable, monitor, USB keyboard | Very helpful the first time, and for filming the Pi in the video |
 | Card reader | For flashing the card on the laptop |
 
-**CAN bus (Part 7b), Raspberry Pi 4 only.** The CAN code drives the HAT's chips through the Pi 4's own SPI registers, so it runs on a **Pi 4** (it refuses to start on a Pi 5). If your Ethernet board is a Pi 5, use a second Pi, a Pi 4, for CAN, or run everything on the Pi 4.
+**CAN bus (Part 7b), Raspberry Pi 4 only.** The CAN code drives the HAT's chips through the Pi 4's own SPI registers, so it runs on the **Pi 4** only (it refuses to start on any other board). The same Pi 4 runs the Ethernet tap and the CAN tap.
 
 | Item | Notes |
 | --- | --- |
@@ -95,8 +95,8 @@ Work top to bottom and tick each box. Every step says **where** you type it:
 | Optional: USB-CAN adapter with **slcan** firmware (CANable, or any "Lawicel / slcan" adapter) | Desk-bus test from the laptop (7b.9). Not needed for the self-test |
 | Small flat screwdriver | For the screw terminals |
 
-- [ ] **3.1 Which Pi is it?** Look at the board: a **Pi 5** has a "Raspberry Pi 5" print, a fan header and a small power button near the USB-C port. A **Pi 4** has neither. Write the answer in the team chat. It matters because the QNX image and the **Ethernet interface name** differ.
-- [ ] **3.2 Get the QNX image for your Pi.** Use the image from your SDP install (`~/qnx800/images/…/rpi4/` for Pi 4) or the **QNX Quick Start Target Image** for Pi 4 / Pi 5 from the QNX Everywhere pages (see Sources at the end of the hackathon document). Pi 5 needs the Pi 5 image.
+- [ ] **3.1 Check the board.** It must be a **Raspberry Pi 4** (2, 4 or 8 GB): the QNX image, the Ethernet interface name (`genet0`) and the CAN code are all for the Pi 4.
+- [ ] **3.2 Get the QNX image for your Pi.** Use the image from your SDP install (`~/qnx800/images/…/rpi4/` for Pi 4) or the **QNX Quick Start Target Image** for the Pi 4 from the QNX Everywhere pages (see Sources at the end of the hackathon document).
 - [ ] **3.3 Flash the card** with Raspberry Pi Imager → **Use custom** → the image → your SD card. Full steps: [05: Raspberry Pi setup, step 1](../batch/05_raspberry_pi_setup.md).
 - [ ] **3.4 Fixed addresses**: Pi `10.0.0.1`, laptop `10.0.0.2`. Follow [05: steps 2 and 3](../batch/05_raspberry_pi_setup.md).
 - [ ] **3.5 First boot** and log in as `qnxuser` / `qnxuser` ([05: step 4](../batch/05_raspberry_pi_setup.md)).
@@ -105,7 +105,7 @@ Work top to bottom and tick each box. Every step says **where** you type it:
   ifconfig -l                # lists interfaces, e.g. "lo0 genet0"
   ifconfig                   # the one with inet 10.0.0.1 is your Ethernet port
   ```
-  Pi 4 is normally `genet0`. **On a Pi 5 the name is different:** use whatever `ifconfig` shows. Below, replace `genet0` with your name.
+  On the Pi 4 it is normally `genet0`. If `ifconfig` shows another name, replace `genet0` with it below.
 - [ ] **3.7 Link test.** `ping -c 3 10.0.0.1` then `ssh qnxuser@10.0.0.1` (if ssh complains about MAC/algorithms: `ssh -m hmac-sha2-256 qnxuser@10.0.0.1`).
 - [ ] **3.8 Gate G0: can the Pi capture packets?** as root (`su`, password `root`):
   ```sh
@@ -119,7 +119,7 @@ Work top to bottom and tick each box. Every step says **where** you type it:
 
 On the Pi you keep the same layout as the repo (`build/` for programs, `tools/` for scripts), because the test scripts look for `build/privgw`, `build/privgw-sup` and `build/cpu_hog`.
 
-> **Fast path (recommended):** `sh tools/pi/deploy.sh` builds with `make` and copies everything (binaries, dashboard, scripts with Unix line endings, the QNX ssh MAC option) to `qnxuser@10.0.0.1:~/privgw`. Then as root: `cd /data/home/qnxuser/privgw && PI_MODEL="Raspberry Pi 5 8GB" sh tools/pi/pi_check.sh`. It checks root, binaries, `/dev/bpf`, the interface name (Pi 5: probably `cgem0`), the laptop link, disk space and temperature, and writes `results/env.txt` for the evidence pack. Fix every `FAIL` before going on. Steps 4.1–4.3 below are the manual way.
+> **Fast path (recommended):** `sh tools/pi/deploy.sh` builds with `make` and copies everything (binaries, dashboard, scripts with Unix line endings, the QNX ssh MAC option) to `qnxuser@10.0.0.1:~/privgw`. Then as root: `cd /data/home/qnxuser/privgw && PI_MODEL="Raspberry Pi 4 Model B" sh tools/pi/pi_check.sh`. It checks root, binaries, `/dev/bpf`, the interface name (`genet0`), the laptop link, disk space and temperature, and writes `results/env.txt` for the evidence pack. Fix every `FAIL` before going on. Steps 4.1–4.3 below are the manual way.
 
 - [ ] **4.1 Make the folders on the Pi.** 
   ```sh
@@ -168,7 +168,7 @@ You will use **3 terminals**: two `ssh` sessions to the Pi and one on the laptop
 
 ## Part 6: The full demo with dashboard and supervisor (Gate G2) 
 
-> **One command (recommended, also for the video):** as root `sh tools/pi/demo_up.sh` starts `bench_sink`, `privgw-sup` → `privgw` (live capture on the detected interface) and `privgw-web`, waits for `/dev/privgw/stats` and prints the laptop command and the kill-test command. `POLICY=strict` or `IFACE=cgem0` override the defaults. Stop everything with `sh tools/pi/demo_down.sh` (the clean `.pcap` files are closed properly). Logs and the restart CSV are in `results/run/`. Steps 6.1–6.3 below are the manual way.
+> **One command (recommended, also for the video):** as root `sh tools/pi/demo_up.sh` starts `bench_sink`, `privgw-sup` → `privgw` (live capture on the detected interface) and `privgw-web`, waits for `/dev/privgw/stats` and prints the laptop command and the kill-test command. `POLICY=strict` or `IFACE=genet0` override the defaults. Stop everything with `sh tools/pi/demo_down.sh` (the clean `.pcap` files are closed properly). Logs and the restart CSV are in `results/run/`. Steps 6.1–6.3 below are the manual way.
 
 - [ ] **6.1 Terminal A (Pi):** `build/bench_sink -s 10` (as before).
 - [ ] **6.2 Terminal B (Pi, root):** start the gateway **under the supervisor**:
@@ -321,7 +321,7 @@ Script and shot list: [VIDEO_SCRIPT.md](VIDEO_SCRIPT.md). Rules: public on YouTu
 | Simulator says `connection refused` | `bench_sink` is not running on the Pi (step 6.1), or wrong IP |
 | Dashboard RAW panel says "simulator not reachable" | The simulator is not running on the laptop, or the laptop firewall blocks port 8090: `sudo ufw allow 8090/tcp` |
 | Dashboard does not load | `privgw-web` not running, or bound to another address: use `-b 10.0.0.1` and open `http://10.0.0.1:8088` |
-| Pi 5: no packets captured | Wrong interface name: check `ifconfig` (step 3.6) |
+| No packets captured | Wrong interface name: check `ifconfig` (step 3.6) |
 | Real-time priority warning on Linux | Normal on the laptop. On the Pi, run as root |
 | `check_leaks.py` finds a leak | Good catch! Keep the manifest + pcap, add it as a test, fix or list it under Limits |
 | CAN: `no MCP2515 answers on SPI0` | HAT not fully on the header, power off and reseat; another driver on SPI0 (7b.4); wrong board |
