@@ -329,9 +329,11 @@ static int http_body_unreadable(const uint8_t *b, uint32_t he, int64_t *clen)
         } else if (ci_starts(line, ll, "content-length:")) {
             int64_t value = 0;
             int any = 0;
-            for (uint32_t v = 15; v < ll && value < 0x7FFFFFFF; v++) {
+            for (uint32_t v = 15; v < ll; v++) {
                 if (pg_is_digit(line[v])) {
-                    value = value * 10 + (line[v] - '0');
+                    /* saturate above 32 bits: the caller treats that as
+                     * "until the next HTTP message" */
+                    value = value > 0xFFFFFFFFLL ? value : value * 10 + (line[v] - '0');
                     any = 1;
                 } else if (any) {
                     break;
@@ -402,8 +404,12 @@ static void do_text(pg_rules_ctx_t *ctx, pg_result_t *res, pg_flow_t *flow, int 
             uint32_t body = len - he;
             wipe_body(ctx, res, payload + he, body, 0);
             if (flow != NULL) {
-                flow->body_wipe = clen < 0 ? PG_WIPE_TO_HTTP
-                                : (uint64_t)clen > body ? (uint32_t)((uint64_t)clen - body) : 0u;
+                /* the rest still to come; a length that does not fit below
+                 * PG_WIPE_TO_HTTP (was cut to 32 bits: 2^32 + n left n bytes,
+                 * 2^32 + body none) wipes until the next HTTP message */
+                uint64_t rest = (uint64_t)clen > body ? (uint64_t)clen - body : 0u;
+                flow->body_wipe = (clen < 0 || rest >= PG_WIPE_TO_HTTP) ? PG_WIPE_TO_HTTP
+                                                                        : (uint32_t)rest;
             }
             len = he;
         }
@@ -797,7 +803,10 @@ static void do_mqtt(pg_rules_ctx_t *ctx, pg_result_t *res, pg_flow_t *flow, int 
  * DNS / mDNS / LLMNR over UDP: names are length-prefixed labels, so the
  * text rules (classify_text: binary) never looked at them. A VIN used as a
  * label ("1hgcm82633a004352.fleet.example") is masked with the relaxed,
- * case-insensitive VIN rule of MQTT topics. Found on the Pi under strict. */
+ * case-insensitive VIN rule of MQTT topics. Found on the Pi under strict.
+ * The port alone proves nothing: the payload then goes through do_text like
+ * any other UDP payload, so text sent to port 53 / 5353 / 5355 is still
+ * masked and wide text still wiped. */
 static int dns_port(const pg_pkt_meta_t *meta)
 {
     uint16_t s = meta->src_port, d = meta->dst_port;
@@ -806,14 +815,13 @@ static int dns_port(const pg_pkt_meta_t *meta)
 
 static void do_dns(pg_rules_ctx_t *ctx, pg_result_t *res, uint8_t *payload, uint32_t len)
 {
-    res->proto = PG_PROTO_BINARY;
-    if (len <= 12) {
-        return;
+    if (len > 12) {
+        pg_scan_t sc;
+        pg_scan_init(&sc, ctx, res, payload, len, 0, 1, 0);
+        sc.topic = 1;                           /* lower-case VINs as well    */
+        pg_scan_names(&sc);
     }
-    pg_scan_t sc;
-    pg_scan_init(&sc, ctx, res, payload, len, 0, 1, 0);
-    sc.topic = 1;                               /* lower-case VINs as well    */
-    pg_scan_names(&sc);
+    do_text(ctx, res, NULL, 0, payload, len, 0);
 }
 
 /* ---------------------------------------------------------- entry -- */

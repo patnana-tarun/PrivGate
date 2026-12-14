@@ -1278,6 +1278,75 @@ static void test_pi_strict_edges(void)
     group_done("Pi strict edge cases (gzip, UTF-16, DNS VIN, '/' base64)");
 }
 
+/* Review findings on the strict edge-case fixes:
+ *   1. any UDP payload on a DNS port skipped the text rules (a JSON password
+ *      sent to port 53 was stored in the clear)
+ *   2. Content-Length >= 2^32 was cut to 32 bits, so the rest of a gzip body
+ *      was no longer wiped in the next segment */
+static void test_review_regressions(void)
+{
+    pg_policy_t strict = rule_policy(PG_POLICY_STRICT);
+    pg_policy_t standard = rule_policy(PG_POLICY_STANDARD);
+    pg_counts_t counts;
+    pg_rules_ctx_t ctx;
+    uint8_t buf[512];
+    pg_result_t res;
+
+    /* 1. text and wide text on 53 / 5353 / 5355 */
+    static const uint16_t dns_ports[] = { 53, 5353, 5355 };
+    const char *js = "{\"user\":\"bob\",\"password\":\"hunter2secret\",\"email\":\"bob@example.com\"}";
+    uint32_t jl = (uint32_t)strlen(js);
+    for (int policy = 0; policy < 2; policy++) {
+        for (size_t p = 0; p < sizeof(dns_ports) / sizeof(dns_ports[0]); p++) {
+            init_ctx(&ctx, policy ? &strict : &standard, &counts, NULL);
+            memcpy(buf, js, jl);
+            pg_pkt_meta_t m = udp_meta(40200, dns_ports[p]);
+            res = pg_sanitize(&ctx, &m, buf, jl);
+            check(!res.wipe && !contains(buf, jl, "hunter2secret") &&
+                  !contains(buf, jl, "bob@example") && counts.masked[PG_MASK_PASSWORD] == 1,
+                  "text JSON on a DNS port: password and e-mail masked");
+        }
+    }
+    uint8_t wide[160];
+    uint32_t wl = 0;
+    for (uint32_t i = 0; i < jl && wl + 2 <= sizeof(wide); i++) {
+        wide[wl++] = (uint8_t)js[i];
+        wide[wl++] = 0;
+    }
+    init_ctx(&ctx, &strict, &counts, NULL);
+    pg_pkt_meta_t mw = udp_meta(40201, 53);
+    res = pg_sanitize(&ctx, &mw, wide, wl);
+    check(res.wipe, "UTF-16 JSON on a DNS port wiped");
+    /* decoy: an ordinary DNS query is left byte for byte */
+    static const uint8_t q[] = {
+        0x12, 0x36, 0x01, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        3, 'a', 'p', 'i', 7, 'e', 'x', 'a', 'm', 'p', 'l', 'e', 3, 'c', 'o', 'm', 0,
+        0x00, 0x01, 0x00, 0x01 };
+    memcpy(buf, q, sizeof(q));
+    res = pg_sanitize(&ctx, &mw, buf, sizeof(q));
+    check(!res.wipe && memcmp(buf, q, sizeof(q)) == 0, "decoy: plain DNS query kept");
+
+    /* 2. gzip body with Content-Length >= 2^32: the next segment is wiped */
+    static const char *lengths[] = { "4294967300", "4294967296", "99999999999999999999" };
+    pg_flow_table_t *flows = pg_flow_table_create();
+    for (size_t i = 0; i < sizeof(lengths) / sizeof(lengths[0]); i++) {
+        init_ctx(&ctx, &strict, &counts, flows);
+        pg_flow_table_reset(flows);
+        int hl = snprintf((char *)buf, sizeof(buf), "POST /u HTTP/1.1\r\nHost: x\r\n"
+                          "Content-Encoding: gzip\r\nContent-Length: %s\r\n\r\nAAAA", lengths[i]);
+        pg_pkt_meta_t m1 = tcp_meta(40202, 8080, 1, 0x18);
+        pg_sanitize(&ctx, &m1, buf, (uint32_t)hl);
+        const char *rest = "password=hunter2secret&more=compressed-looking-bytes";
+        uint32_t rl = (uint32_t)strlen(rest);
+        memcpy(buf, rest, rl);
+        pg_pkt_meta_t m2 = tcp_meta(40202, 8080, 1 + (uint32_t)hl, 0x18);
+        res = pg_sanitize(&ctx, &m2, buf, rl);
+        check(res.wipe, "gzip body continuation wiped with Content-Length >= 2^32");
+    }
+    pg_flow_table_destroy(flows);
+    group_done("review regressions (DNS-port text, Content-Length >= 2^32)");
+}
+
 int main(void)
 {
     test_policies();
@@ -1289,6 +1358,7 @@ int main(void)
     test_ml();
     test_leak_regressions();
     test_pi_strict_edges();
+    test_review_regressions();
     if (failures) {
         printf("[rules-test] %d CHECK(S) FAILED\n", failures);
         return 1;
