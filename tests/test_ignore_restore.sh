@@ -122,4 +122,20 @@ wait $pid || fail "real-speed replay exited non-zero"
 [ "$(cat "$WORK/o5/.privgw-policy" 2>/dev/null)" = "strict" ] || fail "run-time change not saved (file: $(cat "$WORK/o5/.privgw-policy" 2>/dev/null))"
 ok "run-time policy change standard -> strict saved to out_dir/.privgw-policy"
 
+# 7. a saved policy that someone else could have written is not trusted
+mkdir -p "$WORK/o6"
+echo lenient > "$WORK/o6/.privgw-policy" && chmod 666 "$WORK/o6/.privgw-policy"
+PRIVGW_RESTARTS=1 "$GW" -r "$WORK/in.pcap" -o "$WORK/o6" --state-dir "$WORK/s6" --policy strict \
+    > "$WORK/run6.log" 2>&1 || fail "restart replay (writable file) exited non-zero"
+[ "$(stat_field "$WORK/s6" policy)" = "strict" ] || fail "a world-writable saved policy was applied ('$(stat_field "$WORK/s6" policy)')"
+grep -q "ignored .*not a private file" "$WORK/run6.log" || fail "no warning for the writable policy file"
+ok "restart: world-writable saved 'lenient' ignored, --policy strict kept, warned"
+mkdir -p "$WORK/o7"
+echo lenient > "$WORK/o7/planted" && chmod 644 "$WORK/o7/planted"
+ln -s planted "$WORK/o7/.privgw-policy"
+PRIVGW_RESTARTS=1 "$GW" -r "$WORK/in.pcap" -o "$WORK/o7" --state-dir "$WORK/s7" --policy strict \
+    > "$WORK/run7.log" 2>&1 || fail "restart replay (symlink) exited non-zero"
+[ "$(stat_field "$WORK/s7" policy)" = "strict" ] || fail "a symlinked saved policy was applied ('$(stat_field "$WORK/s7" policy)')"
+ok "restart: symlinked saved policy not followed, --policy strict kept"
+
 echo "ALL CHECKS PASSED"

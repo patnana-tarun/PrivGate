@@ -66,6 +66,11 @@ typedef struct {
     uint32_t  mqtt_rem;     /* bytes of the current MQTT packet still to come */
     uint32_t  body_wipe;    /* bytes of an unreadable HTTP body still to wipe;
                                PG_WIPE_TO_HTTP: until the next HTTP message  */
+    uint8_t   hdr_open;     /* an HTTP header block continues in the next
+                               segment (no "\r\n\r\n" seen yet)            */
+    uint8_t   hdr_unread;   /* ... and its headers so far make the body
+                               unreadable                                    */
+    int64_t   hdr_clen;     /* ... Content-Length seen so far, or -1         */
     pg_open_t open;
     uint8_t   tail[PG_TAIL_CAP];
 } pg_flow_t;
@@ -274,6 +279,26 @@ static int looks_wide_text(const uint8_t *b, uint32_t n)
     }
     uint32_t m = n < 64u ? n : 64u, zeros = 0;
     if (m < 16) {
+        /* short: only the strict UTF-16 pattern of ASCII text (every other
+         * byte NUL, the rest printable), at least 3 characters */
+        if (m < 6) {
+            return 0;
+        }
+        for (uint32_t odd = 0; odd < 2; odd++) {
+            uint32_t i = 0;
+            while (i < m) {
+                uint8_t c = b[i];
+                int want_zero = (i & 1u) == odd;
+                if (want_zero ? c != 0
+                              : !((c >= 0x20 && c < 0x7F) || c == '\t' || c == '\r' || c == '\n')) {
+                    break;
+                }
+                i++;
+            }
+            if (i == m) {
+                return 1;
+            }
+        }
         return 0;
     }
     for (uint32_t i = 0; i < m; i++) {
@@ -326,6 +351,28 @@ static int http_body_unreadable(const uint8_t *b, uint32_t he, int64_t *clen)
                 ci_contains(line, ll, "utf32")) {
                 unreadable = 1;
             }
+        } else if (ci_starts(line, ll, "transfer-encoding:")) {
+            /* "gzip, chunked" is compressed as well: any coding but chunked /
+             * identity makes the body unreadable */
+            uint32_t v = 18;
+            while (v < ll) {
+                while (v < ll && (line[v] == ' ' || line[v] == '\t' || line[v] == ',')) {
+                    v++;
+                }
+                uint32_t ts = v;
+                while (v < ll && line[v] != ',' && line[v] != ' ' && line[v] != '\t' &&
+                       line[v] != '\r' && line[v] != ';') {
+                    v++;
+                }
+                uint32_t tl = v - ts;
+                if (tl > 0 && !(tl == 7 && ci_starts(line + ts, tl, "chunked")) &&
+                    !(tl == 8 && ci_starts(line + ts, tl, "identity"))) {
+                    unreadable = 1;
+                }
+                while (v < ll && line[v] != ',') {          /* skip parameters  */
+                    v++;
+                }
+            }
         } else if (ci_starts(line, ll, "content-length:")) {
             int64_t value = 0;
             int any = 0;
@@ -364,6 +411,67 @@ static void wipe_body(pg_rules_ctx_t *ctx, pg_result_t *res, uint8_t *b, uint32_
     ctx->counts->decode_errors++;               /* "could not decode: wiped" */
 }
 
+/* Length of the complete lines of b[0, n) (up to and with the last '\n'): a
+ * header line cut by the segment end is judged in the next segment, whole. */
+static uint32_t complete_lines(const uint8_t *b, uint32_t n)
+{
+    while (n > 0 && b[n - 1] != '\n') {
+        n--;
+    }
+    return n;
+}
+
+/* Remember the rest of an unreadable body; a length that does not fit below
+ * PG_WIPE_TO_HTTP (once cut to 32 bits: 2^32 + n left n bytes, 2^32 + body
+ * none) wipes until the next HTTP message. */
+static void set_body_wipe(pg_flow_t *flow, int64_t clen, uint32_t body)
+{
+    uint64_t rest = (uint64_t)clen > body ? (uint64_t)clen - body : 0u;
+    flow->body_wipe = (clen < 0 || rest >= PG_WIPE_TO_HTTP) ? PG_WIPE_TO_HTTP : (uint32_t)rest;
+}
+
+/* A segment that continues an HTTP header block (hdr_open). The headers are
+ * read over tail || payload, so a header line cut by the segment end
+ * ("Content-Encoding: gz" | "ip") is seen whole. When the block ends here
+ * and the headers (of this or an earlier segment) make the body unreadable,
+ * the body part of the payload is wiped and *len is cut to the headers.
+ * Returns 1 if nothing is left to scan. */
+static int http_hdr_continue(pg_rules_ctx_t *ctx, pg_result_t *res, pg_flow_t *flow,
+                             uint8_t *payload, uint32_t *len)
+{
+    uint8_t *scratch = ctx->flows->scratch;
+    uint32_t tl = flow->tail_len;
+    if ((uint64_t)tl + *len > PG_SCRATCH_CAP) {
+        tl = 0;
+    }
+    memcpy(scratch, flow->tail, tl);
+    memcpy(scratch + tl, payload, *len);
+    uint32_t n = tl + *len;
+    uint32_t he = http_header_end(scratch, n);
+    int64_t clen;
+    int unreadable = http_body_unreadable(scratch, he > 0 ? he : complete_lines(scratch, n),
+                                          &clen) || flow->hdr_unread;
+    if (clen >= 0) {
+        flow->hdr_clen = clen;
+    }
+    if (he == 0) {
+        flow->hdr_unread = (uint8_t)unreadable;
+        return 0;
+    }
+    flow->hdr_open = 0;
+    flow->hdr_unread = 0;
+    uint32_t hp = he > tl ? he - tl : 0u;       /* header end in the payload */
+    if (!unreadable && !looks_wide_text(payload + hp, *len - hp)) {
+        return 0;
+    }
+    uint32_t body = *len - hp;
+    wipe_body(ctx, res, payload + hp, body, hp == 0);
+    set_body_wipe(flow, flow->hdr_clen, body);
+    res->proto = PG_PROTO_HTTP;
+    *len = hp;
+    return hp == 0;
+}
+
 /* --------------------------------------------------------------- text -- */
 static void do_text(pg_rules_ctx_t *ctx, pg_result_t *res, pg_flow_t *flow, int cont,
                     uint8_t *payload, uint32_t len, int tcp)
@@ -396,22 +504,33 @@ static void do_text(pg_rules_ctx_t *ctx, pg_result_t *res, pg_flow_t *flow, int 
     if (starts_http(payload, len)) {
         uint32_t he = http_header_end(payload, len);
         int64_t clen;
-        if (he > 0 && (http_body_unreadable(payload, he, &clen) ||
-                       looks_wide_text(payload + he, len - he))) {
+        if (flow != NULL) {
+            flow->hdr_open = 0;
+            flow->hdr_unread = 0;
+        }
+        if (he == 0 && flow != NULL) {
+            /* header block continues in the next segment: keep what the
+             * headers so far say (http_hdr_continue reads the rest) */
+            flow->hdr_unread = (uint8_t)http_body_unreadable(payload, complete_lines(payload, len),
+                                                             &clen);
+            flow->hdr_clen = clen;
+            flow->hdr_open = 1;
+        } else if (he > 0 && (http_body_unreadable(payload, he, &clen) ||
+                              looks_wide_text(payload + he, len - he))) {
             /* everything after the headers in this segment is wiped (a
              * pipelined message behind the body too: fail closed); only the
              * headers are scanned below */
             uint32_t body = len - he;
             wipe_body(ctx, res, payload + he, body, 0);
             if (flow != NULL) {
-                /* the rest still to come; a length that does not fit below
-                 * PG_WIPE_TO_HTTP (was cut to 32 bits: 2^32 + n left n bytes,
-                 * 2^32 + body none) wipes until the next HTTP message */
-                uint64_t rest = (uint64_t)clen > body ? (uint64_t)clen - body : 0u;
-                flow->body_wipe = (clen < 0 || rest >= PG_WIPE_TO_HTTP) ? PG_WIPE_TO_HTTP
-                                                                        : (uint32_t)rest;
+                set_body_wipe(flow, clen, body);
             }
             len = he;
+        }
+    } else if (cont && flow != NULL && flow->hdr_open) {
+        if (http_hdr_continue(ctx, res, flow, payload, &len)) {
+            flow_clear_state(flow);
+            return;
         }
     }
     pg_app_proto_t cls = classify_text(payload, len);
@@ -844,6 +963,8 @@ pg_result_t pg_sanitize(pg_rules_ctx_t *ctx, const pg_pkt_meta_t *meta,
             flow->tls = 0;
             flow->has_seq = 0;
             flow->body_wipe = 0;
+            flow->hdr_open = 0;
+            flow->hdr_unread = 0;
         } else if (flow->has_seq) {
             int32_t delta = (int32_t)(meta->tcp_seq - flow->next_seq);
             if (delta == 0) {
@@ -852,9 +973,11 @@ pg_result_t pg_sanitize(pg_rules_ctx_t *ctx, const pg_pkt_meta_t *meta,
                 retx = 1;
             } else {
                 flow_clear_state(flow);         /* gap: the context is lost  */
-                if (flow->body_wipe != 0) {
+                if (flow->body_wipe != 0 || (flow->hdr_open && flow->hdr_unread)) {
                     flow->body_wipe = PG_WIPE_TO_HTTP;   /* offsets unknown now */
                 }
+                flow->hdr_open = 0;              /* the header block is lost */
+                flow->hdr_unread = 0;
             }
         }
     }

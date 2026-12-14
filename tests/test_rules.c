@@ -1343,8 +1343,122 @@ static void test_review_regressions(void)
         res = pg_sanitize(&ctx, &m2, buf, rl);
         check(res.wipe, "gzip body continuation wiped with Content-Length >= 2^32");
     }
+    /* 3. Transfer-Encoding with a compression coding */
+    static const uint8_t gz[] = { 0x1f, 0x8b, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03,
+                                  0xab, 0x56, 0x2a, 0x48, 0x2c, 0x2e, 0x2e, 0xcf, 0x2f, 0x4a };
+    static const char *te[] = { "gzip, chunked", "deflate", "x-gzip;q=1, chunked", "br" };
+    for (size_t i = 0; i < sizeof(te) / sizeof(te[0]); i++) {
+        init_ctx(&ctx, &standard, &counts, flows);
+        pg_flow_table_reset(flows);
+        int hl = snprintf((char *)buf, sizeof(buf), "HTTP/1.1 200 OK\r\nTransfer-Encoding: %s\r\n\r\n",
+                          te[i]);
+        memcpy(buf + hl, "password=hunter2secret", 22);
+        pg_pkt_meta_t m = tcp_meta(8080, 40203, 1, 0x18);
+        pg_sanitize(&ctx, &m, buf, (uint32_t)hl + 22);
+        check(all_star(buf + hl, 22), "Transfer-Encoding with a compression coding: body wiped");
+    }
+    init_ctx(&ctx, &standard, &counts, flows);
+    pg_flow_table_reset(flows);
+    {
+        const char *ch = "HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\n\r\n"
+                         "{\"speed_kph\":87.4,\"password\":\"hunter2\"}";
+        uint32_t cl = (uint32_t)strlen(ch);
+        memcpy(buf, ch, cl);
+        pg_pkt_meta_t m = tcp_meta(8080, 40204, 1, 0x18);
+        res = pg_sanitize(&ctx, &m, buf, cl);
+        check(!res.wipe && contains(buf, cl, "{\"speed_kph\":87.4,\"password\":\"*******\"}"),
+              "decoy: plain chunked JSON masked, not wiped");
+    }
+
+    /* 4. short UTF-16 (under 16 bytes) */
+    static const uint8_t s16le[] = { 'p', 0, 'w', 0, '=', 0, 'h', 0, 'u', 0, 'n', 0, 't', 0 };
+    static const uint8_t s16be[] = { 0, 'p', 0, 'w', 0, '=', 0, 'h', 0, 'u', 0, 'n' };
+    init_ctx(&ctx, &standard, &counts, NULL);
+    pg_pkt_meta_t mu = udp_meta(40205, 5555);
+    memcpy(buf, s16le, sizeof(s16le));
+    check(pg_sanitize(&ctx, &mu, buf, sizeof(s16le)).wipe, "short UTF-16LE (14 bytes) wiped");
+    memcpy(buf, s16be, sizeof(s16be));
+    check(pg_sanitize(&ctx, &mu, buf, sizeof(s16be)).wipe, "short UTF-16BE (12 bytes) wiped");
+    static const uint8_t sbin[] = { 0x01, 0x00, 0x02, 0x00, 0x10, 0x27, 0x00, 0x00, 0xA0, 0x0F };
+    memcpy(buf, sbin, sizeof(sbin));
+    res = pg_sanitize(&ctx, &mu, buf, sizeof(sbin));
+    check(!res.wipe && memcmp(buf, sbin, sizeof(sbin)) == 0, "decoy: short binary record kept");
+    memcpy(buf, "rpm=2400", 8);
+    res = pg_sanitize(&ctx, &mu, buf, 8);
+    check(!res.wipe && memcmp(buf, "rpm=2400", 8) == 0, "decoy: short ASCII text kept");
+
+    /* 5. HTTP headers cut by the segment end */
+    static const struct { const char *a; const char *b; int wipe; } cut[] = {
+        /* Content-Encoding value cut */
+        { "POST /a HTTP/1.1\r\nHost: x\r\nContent-Encoding: gz", "ip\r\nX-Pad: ", 1 },
+        /* Content-Encoding complete in the first part, header end later */
+        { "POST /a HTTP/1.1\r\nContent-Encoding: gzip\r\nX-A: 1", "\r\n", 1 },
+        /* header name cut */
+        { "POST /a HTTP/1.1\r\nHost: x\r\nContent-Enc", "oding: deflate\r\n", 1 },
+        /* decoy: identity cut in the middle */
+        { "POST /a HTTP/1.1\r\nHost: x\r\nContent-Encoding: ident", "ity\r\n", 0 },
+    };
+    for (size_t i = 0; i < sizeof(cut) / sizeof(cut[0]); i++) {
+        init_ctx(&ctx, &strict, &counts, flows);
+        pg_flow_table_reset(flows);
+        uint32_t al = (uint32_t)strlen(cut[i].a);
+        memcpy(buf, cut[i].a, al);
+        pg_pkt_meta_t m1 = tcp_meta(40206, 8080, 1, 0x18);
+        pg_sanitize(&ctx, &m1, buf, al);
+        /* rest of the headers, long padding (classify_text: text), then a
+         * body that reads as text: only the headers decide */
+        uint32_t bl = (uint32_t)snprintf((char *)buf, sizeof(buf), "%s", cut[i].b);
+        if (strstr(cut[i].b, "X-Pad: ") != NULL) {
+            memset(buf + bl, 'a', 200);
+            bl += 200;
+        }
+        if (bl < 2 || buf[bl - 1] != '\n') {
+            memcpy(buf + bl, "\r\n", 2);
+            bl += 2;
+        }
+        uint32_t he = bl + 2;
+        static const char body[] = "\r\npassword=hunter2secret&v=1";
+        memcpy(buf + bl, body, sizeof(body) - 1);
+        bl += (uint32_t)sizeof(body) - 1;
+        pg_pkt_meta_t m2 = tcp_meta(40206, 8080, 1 + al, 0x18);
+        res = pg_sanitize(&ctx, &m2, buf, bl);
+        int body_gone = res.wipe || all_star(buf + he, bl - he);
+        if (body_gone != cut[i].wipe) {
+            print_escaped("out", buf, bl);
+        }
+        check(body_gone == cut[i].wipe,
+              cut[i].wipe ? "headers cut across segments: unreadable body wiped"
+                          : "decoy: 'identity' cut across segments: body masked, not wiped");
+        if (!cut[i].wipe) {
+            check(!contains(buf, bl, "hunter2secret") && contains(buf, bl, "&v=1"),
+                  "decoy: identity body masked as text");
+        }
+    }
+    /* the gzip bytes in the next segment of a cut header block */
+    init_ctx(&ctx, &strict, &counts, flows);
+    pg_flow_table_reset(flows);
+    {
+        const char *a = "POST /a HTTP/1.1\r\nHost: x\r\nContent-Encoding: gz";
+        uint32_t al = (uint32_t)strlen(a);
+        memcpy(buf, a, al);
+        pg_pkt_meta_t m1 = tcp_meta(40207, 8080, 1, 0x18);
+        pg_sanitize(&ctx, &m1, buf, al);
+        uint32_t bl = 0;
+        memcpy(buf, "ip\r\nX-Pad: ", 11);
+        bl = 11;
+        memset(buf + bl, 'b', 300);
+        bl += 300;
+        memcpy(buf + bl, "\r\n\r\n", 4);
+        bl += 4;
+        memcpy(buf + bl, gz, sizeof(gz));
+        bl += (uint32_t)sizeof(gz);
+        pg_pkt_meta_t m2 = tcp_meta(40207, 8080, 1 + al, 0x18);
+        res = pg_sanitize(&ctx, &m2, buf, bl);
+        check(res.wipe || !has_bytes(buf, bl, gz + 10, 10),
+              "gzip body behind a long cut header block wiped");
+    }
     pg_flow_table_destroy(flows);
-    group_done("review regressions (DNS-port text, Content-Length >= 2^32)");
+    group_done("review regressions (DNS, Content-/Transfer-Encoding, short UTF-16, cut headers)");
 }
 
 int main(void)

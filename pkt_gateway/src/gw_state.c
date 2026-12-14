@@ -633,8 +633,24 @@ int gw_policy_restore(void)
         (int)sizeof(path)) {
         return 0;
     }
+#ifdef O_NOFOLLOW
+    int fd = open(path, O_RDONLY | O_CLOEXEC | O_NOFOLLOW);
+#else
     int fd = open(path, O_RDONLY | O_CLOEXEC);
+#endif
     if (fd < 0) {
+        return 0;
+    }
+    /* Only a file this gateway could have written: a regular file of our
+     * own user that nobody else may write. Otherwise anyone with write access
+     * to out_dir could plant "lenient" and weaken the policy at the next
+     * restart. */
+    struct stat st;
+    if (fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || st.st_uid != geteuid() ||
+        (st.st_mode & (S_IWGRP | S_IWOTH)) != 0) {
+        close(fd);
+        fprintf(stderr, "[privgw] restart %u: ignored %s (not a private file of this user)\n",
+                (unsigned)restarts, path);
         return 0;
     }
     ssize_t got = read(fd, text, sizeof(text) - 1);
