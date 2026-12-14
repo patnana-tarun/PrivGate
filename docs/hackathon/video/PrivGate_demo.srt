@@ -1,0 +1,152 @@
+1
+00:00:00,050 --> 00:00:04,050
+Vehicle test benches record everything on the network:
+VINs, driver IDs, GPS, even passwords.
+
+2
+00:00:04,150 --> 00:00:08,348
+And those logs get shared for weeks.
+(All data in this video is synthetic.)
+
+3
+00:00:08,448 --> 00:00:12,748
+PrivGate removes the person before anything touches the disk,
+live on a Raspberry Pi 4 running QNX 8.0.
+
+4
+00:00:12,848 --> 00:00:16,948
+Left: what the bench sent.  Right: what PrivGate stored.
+
+5
+00:00:17,048 --> 00:00:20,265
+Each personal value is masked at the same length,
+so the stored copy keeps its shape.
+
+6
+00:00:20,365 --> 00:00:24,465
+The hardware: a Raspberry Pi 4 on one Ethernet cable,
+a passive tap that listens and never transmits.
+
+7
+00:00:24,565 --> 00:00:28,428
+The gateway runs right here on QNX 8.0,
+its threads on real-time priorities.
+
+8
+00:00:28,528 --> 00:00:33,028
+1  Raw traffic comes in from the bench network.
+
+9
+00:00:33,128 --> 00:00:37,428
+2  Inside the privacy gateway, the only place raw data ever exists,
+
+10
+00:00:37,528 --> 00:00:42,028
+every frame is captured, decoded, masked by rules
+and an on-device AI model, and written clean.
+
+11
+00:00:42,128 --> 00:00:45,995
+3  Everything else only ever sees clean data.
+Raw data never leaves the gateway.
+
+12
+00:00:46,095 --> 00:00:48,995
+Let's crash it.
+
+13
+00:00:49,095 --> 00:00:55,868
+kill -9: the watchdog misses the heartbeat
+and restarts the gateway.
+
+14
+00:00:55,968 --> 00:01:00,868
+Now we freeze it instead: the heartbeat stops…
+
+15
+00:01:00,968 --> 00:01:05,211
+…and the watchdog restarts it again. Traffic keeps flowing.
+
+16
+00:01:05,311 --> 00:01:11,741
+Measured on the Pi 4 in this take: back in 0.37 s after the crash,
+0.42 s after the hang (restarts.csv).
+
+17
+00:01:11,841 --> 00:01:15,808
+On QNX, the privacy policy is just a file, /dev/privgw/policy,
+served by a resource manager.
+
+18
+00:01:15,908 --> 00:01:18,408
+Switch it to strict with one echo, live.
+
+19
+00:01:18,508 --> 00:01:25,749
+Strict: the whole VIN is masked and GPS is wiped.
+
+20
+00:01:25,849 --> 00:01:28,775
+Back to standard from the dashboard…
+
+21
+00:01:28,875 --> 00:01:34,005
+Standard keeps the VIN maker code and GPS to two decimals.
+
+22
+00:01:34,105 --> 00:01:38,405
+Here's a key no rule has ever seen.
+
+23
+00:01:38,505 --> 00:01:41,679
+A tiny model on the Pi scores the value, decides it's a secret and masks it.
+The dashboard shows only the key and the score, never the value.
+
+24
+00:01:41,779 --> 00:01:47,679
+Same message, as sent and as stored on the Pi:
+the value under "bk" became stars, same length.
+
+25
+00:01:47,779 --> 00:01:53,890
+On-device model, held-out secret types (laptop):
+recall 0.928, false-positive rate 0.061.
+
+26
+00:01:53,990 --> 00:01:58,090
+Same packet, before and after, in Wireshark.
+
+27
+00:01:58,190 --> 00:02:02,490
+The password is stars, at the same length,
+so Wireshark still decodes the packet.
+
+28
+00:02:02,590 --> 00:02:06,690
+In telemetry, the VIN, driver ID and precise GPS are masked…
+
+29
+00:02:06,790 --> 00:02:10,716
+…while speed and fault codes stay untouched.
+
+30
+00:02:10,816 --> 00:02:17,316
+Then we tried to break it: we ran our own attacks on the Pi.
+They found five leaks.
+
+31
+00:02:17,416 --> 00:02:20,516
+We fixed all five and re-ran.
+
+32
+00:02:20,616 --> 00:02:26,316
+Pi 4, strict policy: 0 of 16,318 planted secrets reached the disk.
+
+33
+00:02:26,416 --> 00:02:30,817
+And 0 of 95 harmless look-alike values were changed.
+
+34
+00:02:30,917 --> 00:02:39,608
+Built on QNX 8.0: real-time scheduling, pulse messaging,
+a resource manager, BPF capture and process spawning.

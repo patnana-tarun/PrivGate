@@ -2,6 +2,8 @@
 
 [Main README](../../README.md) | [Pi to-do list](TEAM_TODO.md) (Part 9 is the recording step) | [Devpost text](DEVPOST.md)
 
+**Rendered video:** [video/PrivGate_demo.mp4](video/PrivGate_demo.mp4) (2:47, 1080p30, recorded live from the Pi 4 on 14 Dec 2026; subtitles burned in, also as [video/PrivGate_demo.srt](video/PrivGate_demo.srt) for YouTube captions). Shot 3 still shows the Pi's terminal in place of phone B-roll.
+
 **The story in one line:** test benches record everything, PrivGate on QNX masks the person live on the edge device, we try to break it on camera, and the data stays safe.
 
 **Hard rules:** public on YouTube, **under 3:00** (target 2:50), the **real Pi is on camera**, live dashboard inside the **first 20 seconds**, a caption on every number saying where it was measured (Pi or laptop), only synthetic data, no music or logos we have no rights to.
