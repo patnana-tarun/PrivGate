@@ -40,6 +40,8 @@
 enum {
     R_NONE = 0, R_PASSWORD, R_TOKEN, R_CARD, R_CVV, R_EMAIL, R_PHONE, R_ID,
     R_VIN, R_GPS,
+    /* GPS as an integer in 1e-N degrees ("lat_e7":481371543), N = 5..9 */
+    R_GPS_E5, R_GPS_E6, R_GPS_E7, R_GPS_E8, R_GPS_E9,
     /* header-only rules */
     R_AUTH, R_COOKIE, R_SETCOOKIE, R_CDISP, R_BENIGN
 };
@@ -199,6 +201,24 @@ static int lookup_rule(const char *nk, uint32_t len)
         size_t sl = strlen(suffix_table[i].name);
         if (len > sl && strcmp(nk + len - sl, suffix_table[i].name) == 0) {
             return suffix_table[i].rule;
+        }
+    }
+    /* scaled integer GPS: a GPS key + "_eN" / "_1eN" (N = 5..9), e.g.
+     * "lat_e7", "lon_1e7", camel case "latitudeE7" (-> "latitude_e7") */
+    for (int scale = 5; scale <= 9; scale++) {
+        const char s1[4] = { '_', 'e', (char)('0' + scale), '\0' };
+        const char s2[5] = { '_', '1', 'e', (char)('0' + scale), '\0' };
+        const char *suffixes[2] = { s1, s2 };
+        for (int k = 0; k < 2; k++) {
+            size_t sl = strlen(suffixes[k]);
+            if (len > sl && strcmp(nk + len - sl, suffixes[k]) == 0) {
+                char stem[PG_NKEY_CAP];
+                memcpy(stem, nk, len - sl);
+                stem[len - sl] = '\0';
+                if (lookup_rule(stem, (uint32_t)(len - sl)) == R_GPS) {
+                    return R_GPS_E5 + (scale - 5);
+                }
+            }
         }
     }
     return R_NONE;
@@ -386,6 +406,50 @@ static unsigned mask_gps(pg_scan_t *sc, uint32_t s, uint32_t e, uint8_t ch)
     return flags;
 }
 
+/* GPS as an integer in 1e-scale degrees ("lat_e7":481371543 = 48.1371543):
+ * keep the whole degrees and gps_decimals decimals, mask the other digits;
+ * PG_GPS_MASK_ALL masks every digit. A number cut by the segment end
+ * (unterm) is masked completely: its length, so its scale, is unknown. A
+ * number with a '.' is a plain coordinate (mask_gps). */
+static unsigned mask_gps_scaled(pg_scan_t *sc, uint32_t s, uint32_t e, uint8_t ch,
+                                int scale, int unterm)
+{
+    int keep = sc->ctx->policy->gps_decimals;
+    unsigned flags = 0;
+    uint32_t i = s;
+    while (i < e) {
+        if (!is_digitish(sc->b[i])) {
+            i++;
+            continue;
+        }
+        uint32_t ds = i;
+        while (i < e && is_digitish(sc->b[i])) {
+            i++;
+        }
+        if (i < e && sc->b[i] == '.') {
+            flags |= mask_gps(sc, ds, e, ch);
+            return flags;
+        }
+        uint32_t digits = i - ds;
+        uint32_t keep_n = 0;
+        if (keep >= 0 && !(unterm && i >= e)) {
+            uint32_t whole = digits > (uint32_t)scale ? digits - (uint32_t)scale : 0u;
+            uint32_t lead_zeros = digits < (uint32_t)scale ? (uint32_t)scale - digits : 0u;
+            uint32_t kept_dec = (uint32_t)keep > lead_zeros ? (uint32_t)keep - lead_zeros : 0u;
+            keep_n = whole + kept_dec;
+            if (keep_n > digits) {
+                keep_n = digits;
+            }
+        }
+        for (uint32_t p = ds + keep_n; p < i; p++) {
+            if (pg_is_digit(sc->b[p])) {
+                flags |= pg_scan_mask_byte(sc, p, ch);
+            }
+        }
+    }
+    return flags;
+}
+
 /* Apply the rule of a sensitive key to its value [vs, ve).
  * is_num: unquoted JSON number. unterm: the value runs into b[n]. */
 static void apply_rule(pg_scan_t *sc, int rule, uint32_t vs, uint32_t ve, int is_num,
@@ -454,6 +518,11 @@ static void apply_rule(pg_scan_t *sc, int rule, uint32_t vs, uint32_t ve, int is
         type = PG_MASK_GPS;
         may_open = 0;
         flags |= mask_gps(sc, vs, ve, ch);
+        break;
+    case R_GPS_E5: case R_GPS_E6: case R_GPS_E7: case R_GPS_E8: case R_GPS_E9:
+        type = PG_MASK_GPS;
+        may_open = 0;
+        flags |= mask_gps_scaled(sc, vs, ve, ch, 5 + (rule - R_GPS_E5), unterm);
         break;
     default:
         return;
@@ -1704,6 +1773,11 @@ void pg_scan_freetext(pg_scan_t *sc)
     detect_gps_pair(sc);
 }
 
+void pg_scan_names(pg_scan_t *sc)
+{
+    detect_vin(sc);
+}
+
 /* ----------------------------------------------------------- ML stage -- */
 /* Returns 1 if the value was masked. */
 static int ml_decide(pg_scan_t *sc, const uint8_t *key, uint32_t key_len,
@@ -1826,9 +1900,29 @@ static int head_harmless(const uint8_t *v, uint32_t len)
  * hex, upper and lower case) is an opaque token whatever the model says.
  * Applied to unknown-key values under ML-masking policies. Not a UUID. Known
  * over-masking: very long CamelCase identifiers with a digit. */
+/* A value starting with '/' is a path ("/api/v1/vehicles") only if it has
+ * no '+' or '=' and no segment of 24+ characters. Base64 can start with '/'
+ * too ("/9j/4AAQ..." JPEG, "/6/8NQcmsobb0dxL8VF2vk9s+xIY6KV1gzSJ"): before,
+ * every '/' value was taken for a path, and that token (ML score 0.268,
+ * strict threshold 0.30) was stored in the clear on the Pi. */
+static int looks_like_path(const uint8_t *v, uint32_t len)
+{
+    uint32_t seg = 0;
+    for (uint32_t i = 0; i < len; i++) {
+        if (v[i] == '+' || v[i] == '=') {
+            return 0;
+        }
+        seg = v[i] == '/' ? 0 : seg + 1;
+        if (seg >= 24) {
+            return 0;
+        }
+    }
+    return 1;
+}
+
 static int tokenish(const uint8_t *v, uint32_t len)
 {
-    if (len < 24 || v[0] == '/' || head_harmless(v, len)) {
+    if (len < 24 || (v[0] == '/' && looks_like_path(v, len)) || head_harmless(v, len)) {
         return 0;
     }
     int digit = 0, upper = 0, lower = 0, hexlow = 1, hexup = 1;

@@ -4,6 +4,7 @@
 #
 #   cd ~/privgw && sh tools/pi/demo_up.sh             (as root)
 #   POLICY=strict OUTDIR=/data/privgw sh tools/pi/demo_up.sh
+#   IGNORE_PORTS=none ...   store the SSH / dashboard traffic too (default 22,WEB_PORT)
 #
 # Starts, in this order, each in the background with its own log:
 #   1. bench_sink   accepts the simulator's MQTT / HTTP / UDP traffic
@@ -42,6 +43,7 @@ echo $! > "$RUN/bench_sink.pid"
 build/privgw-sup --log "$RUN/restarts.csv" --pidfile "$RUN/privgw.pid" -- \
     build/privgw -i "$IF" -o "$OUTDIR" -s "$SIZE" -k "$KEEP" --policy "$POLICY" \
     --prio-cap 21 --prio-pipe 20 --prio-wr 12 $STATE -q \
+    --ignore-ports "${IGNORE_PORTS:-22,$WEB_PORT}" \
     > "$RUN/privgw-sup.log" 2>&1 &
 echo $! > "$RUN/privgw-sup.pid"
 

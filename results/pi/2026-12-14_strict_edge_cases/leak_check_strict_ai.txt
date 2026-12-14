@@ -1,0 +1,23 @@
+check_leaks: policy strict, 8 file(s), 58.2 MB, 169973 frames, 77 TCP streams, 31338 UDP packets (4.2 s)
+  canary type        checked  leaked  full partial not stored
+  ai                     518       0     0       0          0
+  authorization          160       0     0       0          0
+  card                    80       0     0       0          0
+  cookie                  80       0     0       0          0
+  cvv                     80       0     0       0          0
+  email                  160       0     0       0          0
+  gps                   2020       0     0       0          0
+  gps_2dec              1237       7     7       0          0
+  gps_3dec              1273      11    11       0          0
+  id                     698       0     0       0          0
+  mqtt_client_id           4       0     0       0          0
+  mqtt_password            4       0     0       0          0
+  mqtt_username            4       0     0       0          0
+  password                80       0     0       0          0
+  phone                   80       0     0       0          0
+  token                  160       0     0       0          0
+  vin                   1236       0     0       0          0
+  vin_maker             1230       4     4       0          0
+  canaries: 9104 checked, 22 LEAKED, 0 not required under strict; positional: 8048 compared, 0 not stored
+  decoys:   50 checked, 0 CHANGED
+  RESULT: FAIL
