@@ -93,7 +93,7 @@ Every failure below was found by our own tests or by review, then turned into a 
 | Compiler | gcc 13.3.0 (Ubuntu 13.3.0-6ubuntu2~24.04.1), `-std=gnu11 -O2` |
 | Python | 3.12.3 |
 | Mode | pcap replay (no root, no real-time priorities: `privgw` prints a warning and continues with normal scheduling) |
-| Target hardware | Raspberry Pi 4 with QNX 8.0 (Quick Start Target Image): **pending**; `sh tools/pi/pi_check.sh` writes `results/env.txt`; model, image version and temperature will be recorded with each Pi run |
+| Target hardware | Raspberry Pi 4 Model B, QNX 8.0.0 (build 2026/06/05), Cortex-A72 at 1.5 GHz, Ethernet `genet0`, 60 °C at the first run. Recorded by `sh tools/pi/pi_check.sh` in [pi_env_and_stats.txt](../results/pi/2026-12-13_first_live_run/pi_env_and_stats.txt); every Pi run since (13 and 14 Dec 2026) is under [results/pi/](../results/pi/) |
 
 ## How to reproduce
 
