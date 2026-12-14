@@ -1,0 +1,10 @@
+# PrivGate setup facts, 2026-09-02T00:43:57Z
+uname: QNX qnxpi 8.0.0 2026/06/05-16:21:14EDT RaspberryPi4B aarch64le
+iface: genet0
+addr:  10.0.0.1
+temp:  60.34
+cpus:  1091555459 Cortex-A72 1500MHz FPU 
+pi:    set PI_MODEL="Raspberry Pi 5 8GB" when running this
+temp_now: -1.00
+
+{"t":1788311246,"uptime_s":132,"pid":14602294,"mode":"live","iface":"genet0","link":"ethernet","pkts":13235,"bytes":13134862,"drops_bpf":0,"drops_ring":0,"rejects":{"l2":1,"l3":0,"l4":0,"decode":0,"trunc":0},"masked":{"password":270,"token":665,"email":568,"phone":262,"card":383,"vin":1640,"gps":1996,"id":1166,"ai":1634},"masked_total":8584,"ai_flagged":0,"ml_scored":34128,"wiped":1,"tls_dropped":0,"lat_us":{"p50":122.879,"p99":4610.055,"max":4610.055,"n":13235},"ml_ns":{"p50":3583,"p99":15359,"max":31055,"n":34128},"files":{"written":1,"bytes":13346670,"current":"privgw-20260902-010658-0002.pcap.part"},"restarts":0,"policy":"standard","model":"logreg-v1 (33 features)","frames_out":13235,"write_errors":0,"ring":1024,"ring_used":0}

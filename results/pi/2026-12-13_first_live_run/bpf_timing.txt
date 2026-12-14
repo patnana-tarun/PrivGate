@@ -1,0 +1,24 @@
+[mode 0] == privgw: IMMEDIATE + 100 ms timeout
+   reads=28 (returned 0: 28, errors: 0) poll-idle=0
+   read time fastest=0.106263 s slowest=0.108008 s
+   FRAMES=0 bytes=0   bs_recv=0 bs_drop=0
+[mode 1] == IMMEDIATE + 1 s timeout
+   reads=3 (returned 0: 3, errors: 0) poll-idle=0
+   read time fastest=1.054080 s slowest=1.073999 s
+   FRAMES=0 bytes=0   bs_recv=0 bs_drop=0
+[mode 2] == no IMMEDIATE + 1 s timeout (tcpdump)
+   reads=3 (returned 0: 3, errors: 0) poll-idle=0
+   read time fastest=1.053203 s slowest=1.073995 s
+   FRAMES=0 bytes=0   bs_recv=0 bs_drop=0
+[mode 3] == no IMMEDIATE + 100 ms timeout
+   reads=28 (returned 0: 28, errors: 0) poll-idle=0
+   read time fastest=0.107985 s slowest=0.108136 s
+   FRAMES=0 bytes=0   bs_recv=0 bs_drop=0
+[mode 5] == libpcap: timeout 100 ms, immediate 1
+   FRAMES=0 empty=28   recv=0 drop=0
+[mode 6] == libpcap: timeout 1000 ms, immediate 0
+   FRAMES=0 empty=3   recv=0 drop=0
+[mode 4] == IMMEDIATE, no timeout, poll() 100 ms
+   reads=0 (returned 0: 0, errors: 0) poll-idle=30
+   read time fastest=0.000000 s slowest=0.000000 s
+   FRAMES=0 bytes=0   bs_recv=0 bs_drop=0

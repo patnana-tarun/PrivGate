@@ -1,0 +1,51 @@
+check_leaks: policy lenient, 10 file(s), 67.1 MB, 72571 frames, 106 TCP streams, 3141 UDP packets (7.72 s)
+  canary type        checked  leaked  full partial not stored
+  authorization         1156       0     0       0         61
+  card                   576       0     0       0         28
+  cookie                 580       0     0       0         32
+  cvv                    576       0     0       0         28
+  email                 1156       0     0       0         57
+  gps                  14217       0     0       0        428
+  id                    4916       0     0       0        242
+  mqtt_client_id           4       0     0       0          0
+  mqtt_password            4       0     0       0          0
+  mqtt_username            4       0     0       0          0
+  password               580       0     0       0         28
+  phone                  576       0     0       0         29
+  token                 1156       0     0       0         60
+  vin                   8682       0     0       0        429
+  canaries: 34183 checked, 0 LEAKED, 28320 not required under lenient; positional: 27210 compared, 1422 not stored
+  decoys:   630 checked, 32 CHANGED
+    CHANGED timestamp    '"ts":"2026-12-13T17:50:45.653Z"': expected 1, found 0
+    CHANGED uuid         '"request_id":"f8e4558f-cf88-454f-a197-089bd2af6c61"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:51:27.003Z"': expected 1, found 0
+    CHANGED uuid         '"request_id":"1b7d7c7f-c41a-4bd6-b97d-29f6db89fa6b"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:52:25.253Z"': expected 1, found 0
+    CHANGED uuid         '"request_id":"afe62bc9-9ecc-4868-83fe-df1d3a24b3c8"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:52:26.553Z"': expected 1, found 0
+    CHANGED uuid         '"request_id":"2d944952-c632-4964-98eb-862f9f206d46"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:52:28.103Z"': expected 1, found 0
+    CHANGED uuid         '"request_id":"81848e25-7d7c-44a3-ac66-245d470996e0"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:52:29.454Z"': expected 1, found 0
+    CHANGED uuid         '"request_id":"cb23b81d-6139-4ec8-8dec-ed8693e1dc23"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:52:31.003Z"': expected 1, found 0
+    CHANGED uuid         '"request_id":"d190f25c-c511-4e7a-8790-906c41b3e161"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:52:32.353Z"': expected 1, found 0
+    CHANGED uuid         '"request_id":"b534931b-104d-4f2e-ae7d-5d58ab3d35e8"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:52:33.704Z"': expected 1, found 0
+    CHANGED uuid         '"request_id":"ff39b544-9227-4a92-a2b5-7bd12f740504"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:52:34.853Z"': expected 1, found 0
+    CHANGED uuid         '"request_id":"4b79438a-36df-4dfd-8955-c21d3a828cf6"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:52:36.603Z"': expected 1, found 0
+    CHANGED uuid         '"request_id":"1b4b9ab6-8af2-400b-b792-3eb275d7eef1"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:52:37.753Z"': expected 1, found 0
+    CHANGED uuid         '"request_id":"be6583eb-37d1-411f-b1ec-1f8d6b0ecd2b"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:52:39.603Z"': expected 1, found 0
+    CHANGED uuid         '"request_id":"fbe1dfe3-7d9f-45ca-b5a9-599eda2c9d44"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:52:40.753Z"': expected 1, found 0
+    CHANGED uuid         '"request_id":"ba1501b0-c432-4c77-8c64-300c4bb5fcf8"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:52:42.603Z"': expected 1, found 0
+    CHANGED uuid         '"request_id":"1f2d9779-6c0f-4261-afd0-cac0d99f99b0"': expected 1, found 0
+    CHANGED timestamp    '"ts":"2026-12-13T17:52:43.653Z"': expected 1, found 0
+    CHANGED uuid         '"request_id":"5f3281b8-add2-4ad5-9d7a-238fd294e45f"': expected 1, found 0
+  RESULT: FAIL

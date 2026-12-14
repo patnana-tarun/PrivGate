@@ -9,7 +9,7 @@
 
 Every excerpt below is real code from PrivGate: the resource manager is `pkt_gateway/src/resmgr_qnx.c`, the supervisor is `privgw_sup/src/supervisor.c`, the worker side is `pkt_gateway/src/heartbeat_client.c`. You write small versions of the same ideas.
 
-> **Honest note.** PrivGate's QNX-only files were written against the QNX 8.0 library reference and have **not been compiled yet** (no QNX SDP on the development laptop; the first build happens on the Pi). The excerpts are real, the exact signatures are from the QNX documentation, and if a call differs on your SDP the compiler will tell you in the first minute. You need the QNX SDP 8.0 (free non-commercial licence) and a QNX 8.0 target, a Raspberry Pi or QEMU. The Linux build of the supervisor (`make host`) uses a socket pair instead of pulses, so you can try the restart logic without QNX.
+> **Note.** PrivGate's QNX-only files build with `qcc` from QNX SDP 8.0 without warnings, and the resource manager and supervisor below have run on a Raspberry Pi 4 (QNX 8.0.0). The excerpts are real and the signatures are from the QNX documentation. You need the QNX SDP 8.0 (free non-commercial licence) and a QNX 8.0 target, a Raspberry Pi or QEMU. The Linux build of the supervisor (`make host`) uses a socket pair instead of pulses, so you can try the restart logic without QNX.
 
 ## 0. Ideas in five minutes
 

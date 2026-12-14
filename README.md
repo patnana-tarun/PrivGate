@@ -19,7 +19,7 @@ The same gateway also taps the **CAN bus** (`privgw --can`): on a Raspberry Pi 4
 
 *The dashboard running against the real gateway (`privgw -i lo`) and the vehicle simulator on a Linux laptop. Left: what the bench sent, personal values highlighted. Right: what PrivGate stored. The band at the top checks every planted value, character by character, against the stored copy.*
 
-> **Honest status.** All numbers below were measured on an x86 laptop. The Raspberry Pi runs are **pending**. The QNX-only code (`capture_bpf.c`, `resmgr_qnx.c`, `supervisor.c`, `heartbeat_client.c`) has **not been compiled yet**, because the QNX SDP is not installed on the development laptop. It was written against the QNX 8.0 library reference and is first built on the Pi, see [docs/hackathon/TEAM_TODO.md](docs/hackathon/TEAM_TODO.md).
+> **Honest status.** The numbers in the table below were measured on an x86 laptop unless they say otherwise. Since 13 Dec 2026 all QNX code builds with `qcc` from QNX SDP 8.0 without warnings, and the Ethernet gateway has run live on a **Raspberry Pi 4** (QNX 8.0.0, `genet0`): 4,731 frames, 0 drops, 0 of 6,319 canaries leaked, 0 of 94 decoys changed ([results/pi/2026-12-13_first_live_run](results/pi/2026-12-13_first_live_run/leak_check.txt)). That first run found two capture bugs that no laptop test could reach (io-sock delivers nothing to a `/dev/bpf` reader without a filter; the record header is 26 bytes, not `sizeof(struct bpf_hdr)`); both are fixed in `capture_bpf.c`. Still **pending** on the Pi: latency under CPU load, the kill test on QNX, the 2-hour soak, and the CAN tap. See [docs/hackathon/TEAM_TODO.md](docs/hackathon/TEAM_TODO.md).
 
 ## QNX Global Hackathon submission at a glance
 

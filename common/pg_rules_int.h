@@ -86,6 +86,10 @@ void pg_scan_text(pg_scan_t *sc);
 /* Free-text detectors only (MQTT topics). */
 void pg_scan_freetext(pg_scan_t *sc);
 
+/* Binary name fields (DNS labels): VIN detector only; set sc->topic = 1 for
+ * case-insensitive VINs. */
+void pg_scan_names(pg_scan_t *sc);
+
 /* Continue a value left open by the previous segment: masks b from 0 up to
  * the terminator (and counts the field if that was not done yet). Returns
  * the number of bytes masked; *still is set to the open state if the value
