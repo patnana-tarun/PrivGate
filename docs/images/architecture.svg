@@ -1,211 +1,158 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1400 760" width="1400" height="760" font-family="Archivo, 'Helvetica Neue', Arial, sans-serif">
-  <title>PrivGate architecture: Ethernet and CAN bus</title>
-  <desc>Two raw sources reach a Raspberry Pi running QNX 8.0: Ethernet traffic from a laptop vehicle simulator, and a vehicle CAN bus through a two-channel MCP2515 CAN HAT whose capture chip is listen-only. On the Pi, privgw captures frames, masks them in a pipeline of five threads (Ethernet: MQTT, HTTP, JSON; CAN: ISO-TP, UDS, J1939) and writes clean pcap files. privgw-sup supervises privgw with heartbeat pulses. privgw-web serves a dashboard from the /dev/privgw resource manager. Raw data exists only inside privgw.</desc>
-  <defs>
-    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="#232a3b"/>
-    </marker>
-    <marker id="arrr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/>
-    </marker>
-    <marker id="arrg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="#1e8449"/>
-    </marker>
-    <marker id="arrb" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
-      <path d="M0,0 L10,5 L0,10 z" fill="#3341d6"/>
-    </marker>
-  </defs>
-  <rect width="1400" height="760" fill="#eceef1"/>
-  <g transform="translate(20,12) scale(1.06)">
-    <rect x="1" y="1" width="30" height="30" rx="7" fill="#232a3b"/>
-    <path d="M6 10.5h7M6 16h7M6 21.5h5M20 10.5h6M20 21.5h4" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/>
-    <rect x="14.5" y="5.5" width="3" height="21" rx="1.5" fill="#ffe14a"/>
-    <rect x="19.5" y="14" width="7" height="4" rx=".8" fill="#fff"/>
-  </g>
-  <text x="64" y="38" font-size="22" font-weight="bold" fill="#232a3b">PrivGate: the test-bench tap that masks the person and keeps the signal, on Ethernet and CAN</text>
-
-  <!-- ===================== LEFT: sources ===================== -->
-  <rect x="20" y="70" width="240" height="330" rx="10" fill="#ffffff" stroke="#586174" stroke-width="2"/>
-  <text x="140" y="98" text-anchor="middle" font-size="16" font-weight="bold" fill="#232a3b">Laptop</text>
-  <text x="140" y="116" text-anchor="middle" font-size="12" fill="#586174">10.0.0.2</text>
-
-  <rect x="36" y="132" width="208" height="100" rx="8" fill="#ffffff" stroke="#9aa1ae"/>
-  <text x="140" y="154" text-anchor="middle" font-size="14" font-weight="bold" fill="#232a3b">vehicle_sim.py</text>
-  <text x="140" y="174" text-anchor="middle" font-size="12" fill="#232a3b">MQTT, HTTP, UDP-JSON</text>
-  <text x="140" y="192" text-anchor="middle" font-size="12" fill="#232a3b">fake fleet, canaries + decoys</text>
-  <text x="140" y="212" text-anchor="middle" font-size="12" fill="#232a3b">GET /raw :8090</text>
-
-  <rect x="36" y="244" width="208" height="74" rx="8" fill="#ffffff" stroke="#9aa1ae"/>
-  <text x="140" y="266" text-anchor="middle" font-size="14" font-weight="bold" fill="#232a3b">can_sim.py</text>
-  <text x="140" y="286" text-anchor="middle" font-size="12" fill="#232a3b">CAN frames via USB-CAN adapter</text>
-  <text x="140" y="304" text-anchor="middle" font-size="12" fill="#232a3b">(or vcan0 on the laptop)</text>
-
-  <rect x="36" y="330" width="208" height="58" rx="8" fill="#ffffff" stroke="#9aa1ae"/>
-  <text x="140" y="352" text-anchor="middle" font-size="14" font-weight="bold" fill="#232a3b">check_leaks.py</text>
-  <text x="140" y="372" text-anchor="middle" font-size="12" fill="#232a3b">manifest vs clean pcaps</text>
-
-  <rect x="20" y="430" width="240" height="130" rx="10" fill="#ffffff" stroke="#586174" stroke-width="2"/>
-  <text x="140" y="456" text-anchor="middle" font-size="16" font-weight="bold" fill="#232a3b">Vehicle CAN bus</text>
-  <text x="140" y="478" text-anchor="middle" font-size="12" fill="#232a3b">ECUs at 500 kbit/s</text>
-  <text x="140" y="498" text-anchor="middle" font-size="12" fill="#232a3b">OBD-II / UDS diagnostics</text>
-  <text x="140" y="518" text-anchor="middle" font-size="12" fill="#232a3b">J1939, signals per CAN id</text>
-  <text x="140" y="540" text-anchor="middle" font-size="12" fill="#586174">or HAT CAN1: Pi-only self-test</text>
-
-  <rect x="20" y="590" width="240" height="110" rx="8" fill="#f4f5f7" stroke="#9aa1ae" stroke-dasharray="5 3"/>
-  <text x="140" y="616" text-anchor="middle" font-size="13" font-weight="bold" fill="#232a3b">Not on the Pi</text>
-  <text x="140" y="638" text-anchor="middle" font-size="12" fill="#232a3b">raw test data exists only in</text>
-  <text x="140" y="656" text-anchor="middle" font-size="12" fill="#232a3b">the simulators, on the bus,</text>
-  <text x="140" y="674" text-anchor="middle" font-size="12" fill="#232a3b">and inside privgw</text>
-
-  <!-- raw paths into the Pi -->
-  <line x1="260" y1="196" x2="356" y2="196" stroke="#c0392b" stroke-width="3" marker-end="url(#arrr)"/>
-  <text x="300" y="182" text-anchor="middle" font-size="12" fill="#c0392b" font-weight="bold">raw</text>
-  <text x="300" y="214" text-anchor="middle" font-size="11" fill="#586174">Ethernet</text>
-  <polyline points="260,495 300,495 300,330 356,330" fill="none" stroke="#c0392b" stroke-width="3" marker-end="url(#arrr)"/>
-  <text x="308" y="420" font-size="12" fill="#c0392b" font-weight="bold">raw</text>
-  <text x="308" y="436" font-size="11" fill="#586174">CAN</text>
-
-  <!-- ===================== PI ===================== -->
-  <rect x="340" y="70" width="760" height="670" rx="12" fill="#ffffff" stroke="#232a3b" stroke-width="3"/>
-  <text x="720" y="98" text-anchor="middle" font-size="16" font-weight="bold" fill="#232a3b">Raspberry Pi, QNX 8.0 (10.0.0.1): 3 processes and the /dev/privgw files</text>
-
-  <!-- interfaces -->
-  <rect x="356" y="160" width="108" height="74" rx="7" fill="#ffffff" stroke="#232a3b"/>
-  <text x="410" y="182" text-anchor="middle" font-size="13" font-weight="bold" fill="#232a3b">Ethernet</text>
-  <text x="410" y="200" text-anchor="middle" font-size="12" fill="#232a3b">genet0 / cgem0</text>
-  <text x="410" y="218" text-anchor="middle" font-size="12" fill="#232a3b">io-sock, bpf</text>
-
-  <rect x="356" y="266" width="108" height="130" rx="7" fill="#fdf0ee" stroke="#c0392b" stroke-width="1.5"/>
-  <text x="410" y="288" text-anchor="middle" font-size="13" font-weight="bold" fill="#232a3b">CAN HAT</text>
-  <text x="410" y="306" text-anchor="middle" font-size="12" fill="#232a3b">2x MCP2515</text>
-  <text x="410" y="324" text-anchor="middle" font-size="12" fill="#232a3b">on SPI0 (Pi 4)</text>
-  <text x="410" y="346" text-anchor="middle" font-size="12" font-weight="bold" fill="#c0392b">listen-only:</text>
-  <text x="410" y="364" text-anchor="middle" font-size="12" font-weight="bold" fill="#c0392b">no ACK, no TX</text>
-  <text x="410" y="384" text-anchor="middle" font-size="11" fill="#586174">no CAN driver</text>
-
-  <line x1="464" y1="196" x2="496" y2="196" stroke="#c0392b" stroke-width="2.5" marker-end="url(#arrr)"/>
-  <polyline points="464,330 482,330 482,222 496,222" fill="none" stroke="#c0392b" stroke-width="2.5" marker-end="url(#arrr)"/>
-
-  <!-- privgw -->
-  <rect x="480" y="114" width="604" height="316" rx="10" fill="#fff6c7" stroke="#232a3b" stroke-width="3"/>
-  <text x="496" y="140" font-size="16" font-weight="bold" fill="#232a3b">1. privgw</text>
-  <text x="584" y="140" font-size="13" fill="#232a3b">the ONLY process that holds raw data</text>
-
-  <rect x="496" y="156" width="100" height="80" rx="7" fill="#ffffff" stroke="#232a3b"/>
-  <text x="546" y="180" text-anchor="middle" font-size="13" font-weight="bold" fill="#232a3b">capture</text>
-  <text x="546" y="198" text-anchor="middle" font-size="12" fill="#232a3b">bpf / MCP2515</text>
-  <text x="546" y="222" text-anchor="middle" font-size="12" font-weight="bold" fill="#586174">prio 21</text>
-
-  <rect x="620" y="156" width="90" height="80" rx="7" fill="#ffffff" stroke="#232a3b"/>
-  <text x="665" y="180" text-anchor="middle" font-size="13" font-weight="bold" fill="#232a3b">L2</text>
-  <text x="665" y="198" text-anchor="middle" font-size="12" fill="#232a3b">Eth / CAN hdr</text>
-  <text x="665" y="222" text-anchor="middle" font-size="12" font-weight="bold" fill="#586174">prio 20</text>
-
-  <rect x="734" y="156" width="80" height="80" rx="7" fill="#ffffff" stroke="#232a3b"/>
-  <text x="774" y="180" text-anchor="middle" font-size="13" font-weight="bold" fill="#232a3b">L3</text>
-  <text x="774" y="198" text-anchor="middle" font-size="12" fill="#232a3b">IPv4</text>
-  <text x="774" y="222" text-anchor="middle" font-size="12" font-weight="bold" fill="#586174">prio 20</text>
-
-  <rect x="838" y="156" width="142" height="80" rx="7" fill="#ffffff" stroke="#232a3b"/>
-  <text x="909" y="176" text-anchor="middle" font-size="13" font-weight="bold" fill="#232a3b">L4 + rules + model</text>
-  <text x="909" y="194" text-anchor="middle" font-size="12" fill="#232a3b">MQTT, HTTP, JSON</text>
-  <text x="909" y="210" text-anchor="middle" font-size="12" fill="#232a3b">ISO-TP, UDS, J1939</text>
-  <text x="909" y="228" text-anchor="middle" font-size="12" font-weight="bold" fill="#586174">prio 20</text>
-
-  <rect x="1000" y="156" width="74" height="80" rx="7" fill="#ffffff" stroke="#232a3b"/>
-  <text x="1037" y="180" text-anchor="middle" font-size="13" font-weight="bold" fill="#232a3b">writer</text>
-  <text x="1037" y="198" text-anchor="middle" font-size="12" fill="#232a3b">wipes slot</text>
-  <text x="1037" y="222" text-anchor="middle" font-size="12" font-weight="bold" fill="#586174">prio 12</text>
-
-  <line x1="596" y1="196" x2="620" y2="196" stroke="#232a3b" stroke-width="2" marker-end="url(#arr)"/>
-  <line x1="710" y1="196" x2="734" y2="196" stroke="#232a3b" stroke-width="2" marker-end="url(#arr)"/>
-  <line x1="814" y1="196" x2="838" y2="196" stroke="#232a3b" stroke-width="2" marker-end="url(#arr)"/>
-  <line x1="980" y1="196" x2="1000" y2="196" stroke="#232a3b" stroke-width="2" marker-end="url(#arr)"/>
-
-  <rect x="496" y="256" width="578" height="36" rx="6" fill="#ffffff" stroke="#232a3b" stroke-dasharray="6 3"/>
-  <text x="785" y="279" text-anchor="middle" font-size="12" fill="#232a3b">ring of 1024 slots x 9216 B, allocated once; a slot is zeroed after its frame is written</text>
-
-  <text x="496" y="320" font-size="12" fill="#232a3b">5 threads, SCHED_RR (limit 63); heartbeat every 100 ms, only if all 5 stages moved.</text>
-  <text x="496" y="340" font-size="12" fill="#232a3b">CAN: L3 skipped; ISO-TP and J1939 messages masked frame by frame, header kept.</text>
-  <text x="496" y="364" font-size="12" font-weight="bold" fill="#232a3b">Raw bytes live only in: ring slots, the bpf / SPI read buffers, the kernel.</text>
-  <text x="496" y="384" font-size="12" font-weight="bold" fill="#232a3b">Anything that cannot be inspected is wiped (fail closed).</text>
-  <text x="496" y="410" font-size="12" fill="#232a3b">Resource manager thread (prio 15) hands out only clean data and numbers.</text>
-
-  <!-- supervisor -->
-  <rect x="356" y="454" width="204" height="120" rx="8" fill="#ffffff" stroke="#3341d6" stroke-width="2"/>
-  <text x="458" y="478" text-anchor="middle" font-size="14" font-weight="bold" fill="#3341d6">2. privgw-sup</text>
-  <text x="458" y="498" text-anchor="middle" font-size="12" fill="#3341d6">posix_spawn + restart</text>
-  <text x="458" y="516" text-anchor="middle" font-size="12" fill="#3341d6">name_attach("privgw_sup")</text>
-  <text x="458" y="534" text-anchor="middle" font-size="12" fill="#3341d6">3 missed beats: kill, respawn</text>
-  <text x="458" y="556" text-anchor="middle" font-size="12" font-weight="bold" fill="#3341d6">prio 30, sees no packets</text>
-
-  <!-- resmgr -->
-  <rect x="580" y="454" width="250" height="120" rx="8" fill="#ffffff" stroke="#232a3b" stroke-width="2"/>
-  <text x="705" y="478" text-anchor="middle" font-size="14" font-weight="bold" fill="#232a3b">/dev/privgw resmgr</text>
-  <text x="705" y="498" text-anchor="middle" font-size="12" fill="#232a3b">stats   recent   policy   clean</text>
-  <text x="705" y="516" text-anchor="middle" font-size="12" fill="#232a3b">CAN gateway: /dev/privgw_can</text>
-  <text x="705" y="534" text-anchor="middle" font-size="12" fill="#232a3b">policy write: root only</text>
-  <text x="705" y="556" text-anchor="middle" font-size="12" font-weight="bold" fill="#232a3b">inside privgw, clean data only</text>
-
-  <!-- web -->
-  <rect x="850" y="454" width="234" height="120" rx="8" fill="#ffffff" stroke="#232a3b" stroke-width="2"/>
-  <text x="967" y="478" text-anchor="middle" font-size="14" font-weight="bold" fill="#232a3b">3. privgw-web</text>
-  <text x="967" y="498" text-anchor="middle" font-size="12" fill="#232a3b">dashboard + JSON API :8088</text>
-  <text x="967" y="516" text-anchor="middle" font-size="12" fill="#232a3b">CAN instance :8089</text>
-  <text x="967" y="534" text-anchor="middle" font-size="12" fill="#232a3b">reads /dev/privgw/* only</text>
-  <text x="967" y="556" text-anchor="middle" font-size="12" font-weight="bold" fill="#232a3b">never serves raw data</text>
-
-  <line x1="520" y1="431" x2="520" y2="453" stroke="#3341d6" stroke-width="2.5" marker-end="url(#arrb)"/>
-  <text x="530" y="447" font-size="11" fill="#3341d6">pulse</text>
-  <line x1="705" y1="430" x2="705" y2="454" stroke="#1e8449" stroke-width="2.5" marker-end="url(#arrg)"/>
-  <line x1="830" y1="514" x2="850" y2="514" stroke="#1e8449" stroke-width="2.5" marker-end="url(#arrg)"/>
-
-  <text x="720" y="606" text-anchor="middle" font-size="12" fill="#586174">pulse = a small non-blocking QNX kernel message (MsgSendPulse); the gateway never waits for the supervisor</text>
-  <text x="720" y="626" text-anchor="middle" font-size="12" fill="#586174">bench_sink (not shown) accepts the simulator's TCP/UDP so connections complete</text>
-  <text x="720" y="652" text-anchor="middle" font-size="12" fill="#586174">CAN: a second privgw (--can mcp2515:0) runs beside the Ethernet one, with its own supervisor name</text>
-  <text x="720" y="690" text-anchor="middle" font-size="12" fill="#232a3b">Passive tap: privgw cannot send traffic, and the CAN capture chip never ACKs. Not safety-certified.</text>
-
-  <!-- ===================== RIGHT: outputs ===================== -->
-  <line x1="1084" y1="196" x2="1120" y2="196" stroke="#1e8449" stroke-width="3" marker-end="url(#arrg)"/>
-  <rect x="1083" y="166" width="40" height="17" rx="3" fill="#ffffff" stroke="#1e8449"/>
-  <text x="1103" y="179" text-anchor="middle" font-size="12" fill="#1e8449" font-weight="bold">clean</text>
-
-  <rect x="1120" y="70" width="260" height="220" rx="10" fill="#ffffff" stroke="#1e8449" stroke-width="2"/>
-  <text x="1250" y="98" text-anchor="middle" font-size="15" font-weight="bold" fill="#232a3b">Clean pcap files</text>
-  <text x="1250" y="120" text-anchor="middle" font-size="12" fill="#232a3b">privgw-DATE-NNNN.pcap</text>
-  <text x="1250" y="140" text-anchor="middle" font-size="12" fill="#232a3b">rolling, keeps newest N</text>
-  <text x="1250" y="160" text-anchor="middle" font-size="12" fill="#232a3b">.part until closed</text>
-  <text x="1250" y="184" text-anchor="middle" font-size="12" fill="#232a3b">Ethernet: link type 1</text>
-  <text x="1250" y="202" text-anchor="middle" font-size="12" fill="#232a3b">CAN: link type 227 (SocketCAN)</text>
-  <text x="1250" y="230" text-anchor="middle" font-size="12" font-weight="bold" fill="#232a3b">only masked frames</text>
-  <text x="1250" y="248" text-anchor="middle" font-size="12" font-weight="bold" fill="#232a3b">are ever written</text>
-  <text x="1250" y="274" text-anchor="middle" font-size="12" fill="#232a3b">test engineers, suppliers</text>
-
-  <line x1="1210" y1="290" x2="1210" y2="320" stroke="#1e8449" stroke-width="2" marker-end="url(#arrg)"/>
-
-  <rect x="1120" y="320" width="260" height="140" rx="10" fill="#ffffff" stroke="#1e8449" stroke-width="2"/>
-  <text x="1250" y="348" text-anchor="middle" font-size="15" font-weight="bold" fill="#232a3b">Wireshark</text>
-  <text x="1250" y="370" text-anchor="middle" font-size="12" fill="#232a3b">opens the clean pcap</text>
-  <text x="1250" y="390" text-anchor="middle" font-size="12" fill="#232a3b">or cat /dev/privgw/clean</text>
-  <text x="1250" y="410" text-anchor="middle" font-size="12" fill="#232a3b">password=*********</text>
-  <text x="1250" y="432" text-anchor="middle" font-size="12" fill="#232a3b">CAN, ISO-TP, UDS, J1939</text>
-  <text x="1250" y="450" text-anchor="middle" font-size="12" fill="#232a3b">dissectors still decode</text>
-
-  <rect x="1120" y="490" width="260" height="130" rx="10" fill="#ffffff" stroke="#232a3b" stroke-width="2"/>
-  <text x="1250" y="518" text-anchor="middle" font-size="15" font-weight="bold" fill="#232a3b">Dashboard</text>
-  <text x="1250" y="540" text-anchor="middle" font-size="12" fill="#232a3b">browser, http://10.0.0.1:8088</text>
-  <text x="1250" y="560" text-anchor="middle" font-size="12" fill="#232a3b">raw (simulator) vs clean (Pi)</text>
-  <text x="1250" y="580" text-anchor="middle" font-size="12" fill="#232a3b">CAN card on :8089</text>
-  <text x="1250" y="600" text-anchor="middle" font-size="12" fill="#232a3b">policy buttons, restarts</text>
-  <line x1="1084" y1="530" x2="1120" y2="530" stroke="#232a3b" stroke-width="3" marker-end="url(#arr)"/>
-  <rect x="1083" y="500" width="40" height="17" rx="3" fill="#ffffff" stroke="#232a3b"/>
-  <text x="1103" y="513" text-anchor="middle" font-size="12" fill="#232a3b">HTTP</text>
-
-  <rect x="1120" y="646" width="260" height="84" rx="6" fill="#ffffff" stroke="#d9dde4"/>
-  <line x1="1134" y1="668" x2="1164" y2="668" stroke="#c0392b" stroke-width="3"/>
-  <text x="1174" y="672" font-size="12" fill="#232a3b">raw data path (Ethernet, CAN)</text>
-  <line x1="1134" y1="690" x2="1164" y2="690" stroke="#1e8449" stroke-width="3"/>
-  <text x="1174" y="694" font-size="12" fill="#232a3b">clean data path</text>
-  <line x1="1134" y1="712" x2="1164" y2="712" stroke="#3341d6" stroke-width="3"/>
-  <text x="1174" y="716" font-size="12" fill="#232a3b">heartbeat pulse</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900" font-family="Inter, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif">
+<title>PrivGate architecture</title>
+<desc>Raw Ethernet and CAN traffic from a vehicle test bench enters a Raspberry Pi running QNX 8.0. Inside a privacy gateway, the only place raw data exists, frames are captured, decoded, masked by privacy rules and an on-device AI model, and written as clean logs. A watchdog supervisor restarts the gateway on a crash or hang using heartbeat pulses. A QNX resource manager exposes policy, statistics and the clean feed as files, read by a dashboard server. Only clean logs and the dashboard leave the device.</desc>
+<defs>
+<marker id="aInk" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#232a3b"/></marker>
+<marker id="aRed" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#c0392b"/></marker>
+<marker id="aGreen" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1e8449"/></marker>
+<marker id="aBlue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#3341d6"/></marker>
+<filter id="sh" x="-5%" y="-5%" width="110%" height="115%"><feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#232a3b" flood-opacity="0.10"/></filter>
+</defs>
+<rect width="1600" height="900" fill="#f3f4f7"/>
+<g transform="translate(40,34) scale(1.5)"><rect x="1" y="1" width="30" height="30" rx="7" fill="#232a3b"/><path d="M6 10.5h7M6 16h7M6 21.5h5M20 10.5h6M20 21.5h4" stroke="#fff" stroke-width="2" stroke-linecap="round" fill="none"/><rect x="14.5" y="5.5" width="3" height="21" rx="1.5" fill="#ffe14a"/><rect x="19.5" y="14" width="7" height="4" rx=".8" fill="#fff"/></g>
+<text x="102" y="68" font-size="34" font-weight="800" fill="#232a3b" text-anchor="start">PrivGate</text>
+<text x="104" y="96" font-size="17" font-weight="normal" fill="#5b6475" text-anchor="start">Real-time privacy filter for vehicle test-bench logs, running on QNX 8.0</text>
+<rect x="1356" y="98" width="204" height="9" rx="3" fill="#ffe14a"/>
+<text x="1560" y="72" font-size="22" font-weight="800" fill="#232a3b" text-anchor="end">Records everything</text>
+<text x="1560" y="100" font-size="22" font-weight="800" fill="#232a3b" text-anchor="end">except the person.</text>
+<g filter="url(#sh)">
+<rect x="40" y="150" width="300" height="626" rx="16" fill="#fff" stroke="#c9ced8" stroke-width="1.5"/>
+</g>
+<circle cx="78" cy="184" r="15" fill="#232a3b"/>
+<text x="78" y="190" font-size="16" font-weight="800" fill="#ffe14a" text-anchor="middle">1</text>
+<text x="104" y="191" font-size="21" font-weight="800" fill="#232a3b" text-anchor="start">Raw traffic</text>
+<text x="64" y="222" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="start">Vehicle test bench network</text>
+<rect x="62" y="250" width="256" height="132" rx="12" fill="#fff" stroke="#c9ced8" stroke-width="1.5"/>
+<rect x="62" y="250" width="6" height="132" rx="3" fill="#c0392b"/>
+<text x="84" y="286" font-size="19" font-weight="800" fill="#232a3b" text-anchor="start">Ethernet</text>
+<text x="84" y="312" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="start">Telematics &amp; connected services</text>
+<rect x="84" y="334" width="52" height="26" rx="13" fill="#eef0f4" stroke="none" stroke-width="1.5"/>
+<text x="110.0" y="351.68" font-size="13" font-weight="600" fill="#232a3b" text-anchor="middle">MQTT</text>
+<rect x="144" y="334" width="52" height="26" rx="13" fill="#eef0f4" stroke="none" stroke-width="1.5"/>
+<text x="170.0" y="351.68" font-size="13" font-weight="600" fill="#232a3b" text-anchor="middle">HTTP</text>
+<rect x="204" y="334" width="52" height="26" rx="13" fill="#eef0f4" stroke="none" stroke-width="1.5"/>
+<text x="230.0" y="351.68" font-size="13" font-weight="600" fill="#232a3b" text-anchor="middle">JSON</text>
+<rect x="62" y="406" width="256" height="132" rx="12" fill="#fff" stroke="#c9ced8" stroke-width="1.5"/>
+<rect x="62" y="406" width="6" height="132" rx="3" fill="#c0392b"/>
+<text x="84" y="442" font-size="19" font-weight="800" fill="#232a3b" text-anchor="start">CAN bus</text>
+<text x="84" y="468" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="start">ECU diagnostics &amp; signals</text>
+<rect x="84" y="490" width="67" height="26" rx="13" fill="#eef0f4" stroke="none" stroke-width="1.5"/>
+<text x="117.5" y="507.68" font-size="13" font-weight="600" fill="#232a3b" text-anchor="middle">OBD-II</text>
+<rect x="159" y="490" width="44" height="26" rx="13" fill="#eef0f4" stroke="none" stroke-width="1.5"/>
+<text x="181.0" y="507.68" font-size="13" font-weight="600" fill="#232a3b" text-anchor="middle">UDS</text>
+<rect x="211" y="490" width="60" height="26" rx="13" fill="#eef0f4" stroke="none" stroke-width="1.5"/>
+<text x="241.0" y="507.68" font-size="13" font-weight="600" fill="#232a3b" text-anchor="middle">J1939</text>
+<rect x="62" y="564" width="256" height="162" rx="12" fill="#fdeeec" stroke="#efc2bc" stroke-width="1.5"/>
+<text x="84" y="598" font-size="16" font-weight="800" fill="#c0392b" text-anchor="start">Personal data inside</text>
+<text x="84" y="632" font-size="15" font-weight="normal" fill="#232a3b" text-anchor="start">VINs · driver IDs · GPS</text>
+<text x="84" y="660" font-size="15" font-weight="normal" fill="#232a3b" text-anchor="start">Passwords · tokens · cards</text>
+<text x="84" y="688" font-size="15" font-weight="normal" fill="#232a3b" text-anchor="start">E-mails · phone numbers</text>
+<g filter="url(#sh)">
+<rect x="390" y="150" width="820" height="626" rx="16" fill="#fff" stroke="#232a3b" stroke-width="2.5"/>
+</g>
+<circle cx="428" cy="184" r="15" fill="#232a3b"/>
+<text x="428" y="190" font-size="16" font-weight="800" fill="#ffe14a" text-anchor="middle">2</text>
+<text x="454" y="191" font-size="21" font-weight="800" fill="#232a3b" text-anchor="start">Mask at the edge</text>
+<text x="414" y="222" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="start">Raspberry Pi · QNX 8.0 · passive tap that never transmits</text>
+<rect x="412" y="248" width="776" height="262" rx="14" fill="#fffbe8" stroke="#c0392b" stroke-width="2" stroke-dasharray="8 5"/>
+<text x="434" y="282" font-size="19" font-weight="800" fill="#232a3b" text-anchor="start">Privacy Gateway</text>
+<text x="602" y="282" font-size="14" font-weight="600" fill="#c0392b" text-anchor="start">the only place raw data ever exists</text>
+<rect x="434" y="304" width="150" height="112" rx="12" fill="#fff" stroke="#232a3b" stroke-width="1.5"/>
+<text x="509.0" y="342" font-size="18" font-weight="800" fill="#232a3b" text-anchor="middle">Capture</text>
+<text x="509.0" y="370" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="middle">Live frames,</text>
+<text x="509.0" y="391" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="middle">Ethernet + CAN</text>
+<polyline points="588,360.0 602.0,360.0" fill="none" stroke="#232a3b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#aInk)"/>
+<rect x="608.0" y="304" width="150" height="112" rx="12" fill="#fff" stroke="#232a3b" stroke-width="1.5"/>
+<text x="683.0" y="342" font-size="18" font-weight="800" fill="#232a3b" text-anchor="middle">Decode</text>
+<text x="683.0" y="370" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="middle">Protocols,</text>
+<text x="683.0" y="391" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="middle">fields &amp; values</text>
+<polyline points="762.0,360.0 776.0,360.0" fill="none" stroke="#232a3b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#aInk)"/>
+<rect x="782.0" y="304" width="210" height="112" rx="12" fill="#232a3b" stroke="#232a3b" stroke-width="1.5"/>
+<text x="887.0" y="342" font-size="19" font-weight="800" fill="#ffe14a" text-anchor="middle">Mask</text>
+<text x="887.0" y="370" font-size="14" font-weight="normal" fill="#fff" text-anchor="middle">Privacy rules +</text>
+<text x="887.0" y="391" font-size="14" font-weight="normal" fill="#fff" text-anchor="middle">on-device AI model</text>
+<polyline points="996.0,360.0 1010.0,360.0" fill="none" stroke="#232a3b" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#aInk)"/>
+<rect x="1016.0" y="304" width="150" height="112" rx="12" fill="#fff" stroke="#232a3b" stroke-width="1.5"/>
+<text x="1091.0" y="342" font-size="18" font-weight="800" fill="#232a3b" text-anchor="middle">Write</text>
+<text x="1091.0" y="370" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="middle">Clean frames only,</text>
+<text x="1091.0" y="391" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="middle">buffer wiped</text>
+<rect x="434.0" y="438" width="358.0" height="42" rx="21" fill="#fff" stroke="#c9ced8" stroke-width="1.5"/>
+<text x="613.0" y="464" font-size="14" text-anchor="middle" fill="#232a3b"><tspan font-weight="800">Same-length masking:</tspan><tspan fill="#5b6475"> logs still decode in Wireshark</tspan></text>
+<rect x="808.0" y="438" width="358.0" height="42" rx="21" fill="#fff" stroke="#c9ced8" stroke-width="1.5"/>
+<text x="987.0" y="464" font-size="14" text-anchor="middle" fill="#232a3b"><tspan font-weight="800">Fail-closed:</tspan><tspan fill="#5b6475"> anything unreadable is wiped</tspan></text>
+<rect x="412.0" y="558" width="242.66666666666666" height="118" rx="12" fill="#fff" stroke="#3341d6" stroke-width="2"/>
+<text x="533.3333333333334" y="594" font-size="17" font-weight="800" fill="#3341d6" text-anchor="middle">Watchdog supervisor</text>
+<text x="533.3333333333334" y="624" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="middle">Heartbeat pulses</text>
+<text x="533.3333333333334" y="646" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="middle">Restarts on crash or hang</text>
+<rect x="678.6666666666666" y="558" width="242.66666666666666" height="118" rx="12" fill="#fff" stroke="#1e8449" stroke-width="2"/>
+<text x="800.0" y="594" font-size="17" font-weight="800" fill="#1e8449" text-anchor="middle">Control &amp; stats files</text>
+<text x="800.0" y="624" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="middle">QNX resource manager</text>
+<text x="800.0" y="646" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="middle">Policy · live stats · clean feed</text>
+<rect x="945.3333333333333" y="558" width="242.66666666666666" height="118" rx="12" fill="#fff" stroke="#232a3b" stroke-width="2"/>
+<text x="1066.6666666666665" y="594" font-size="17" font-weight="800" fill="#232a3b" text-anchor="middle">Dashboard server</text>
+<text x="1066.6666666666665" y="624" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="middle">Web view for the bench</text>
+<text x="1066.6666666666665" y="646" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="middle">Reads clean data only</text>
+<polyline points="496.93333333333334,513 496.93333333333334,554" fill="none" stroke="#3341d6" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#aBlue)"/>
+<text x="488.93333333333334" y="540" font-size="13" font-weight="600" fill="#3341d6" text-anchor="end">heartbeat</text>
+<polyline points="586.72,555 586.72,514" fill="none" stroke="#3341d6" stroke-width="2.5" stroke-linejoin="round" stroke-dasharray="6 4" marker-end="url(#aBlue)"/>
+<text x="594.72" y="540" font-size="13" font-weight="600" fill="#3341d6" text-anchor="start">restart</text>
+<polyline points="800.0,513 800.0,554" fill="none" stroke="#1e8449" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#aGreen)"/>
+<text x="808.0" y="540" font-size="13" font-weight="600" fill="#1e8449" text-anchor="start">clean only</text>
+<polyline points="923.3333333333333,617.0 941.3333333333333,617.0" fill="none" stroke="#1e8449" stroke-width="2.5" stroke-linejoin="round" marker-end="url(#aGreen)"/>
+<text x="412" y="710" font-size="13" font-weight="800" fill="#5b6475" text-anchor="start" letter-spacing="1.5">BUILT ON QNX 8.0</text>
+<rect x="412" y="722" width="168" height="30" rx="15" fill="#232a3b" stroke="none" stroke-width="1.5"/>
+<text x="496.0" y="741.68" font-size="13" font-weight="600" fill="#fff" text-anchor="middle">Real-time scheduling</text>
+<rect x="590" y="722" width="131" height="30" rx="15" fill="#232a3b" stroke="none" stroke-width="1.5"/>
+<text x="655.5" y="741.68" font-size="13" font-weight="600" fill="#fff" text-anchor="middle">Pulse messaging</text>
+<rect x="731" y="722" width="138" height="30" rx="15" fill="#232a3b" stroke="none" stroke-width="1.5"/>
+<text x="800.0" y="741.68" font-size="13" font-weight="600" fill="#fff" text-anchor="middle">Resource manager</text>
+<rect x="879" y="722" width="102" height="30" rx="15" fill="#232a3b" stroke="none" stroke-width="1.5"/>
+<text x="930.0" y="741.68" font-size="13" font-weight="600" fill="#fff" text-anchor="middle">BPF capture</text>
+<rect x="991" y="722" width="138" height="30" rx="15" fill="#232a3b" stroke="none" stroke-width="1.5"/>
+<text x="1060.0" y="741.68" font-size="13" font-weight="600" fill="#fff" text-anchor="middle">Process spawning</text>
+<g filter="url(#sh)">
+<rect x="1260" y="150" width="300" height="626" rx="16" fill="#fff" stroke="#c9ced8" stroke-width="1.5"/>
+</g>
+<circle cx="1298" cy="184" r="15" fill="#232a3b"/>
+<text x="1298" y="190" font-size="16" font-weight="800" fill="#ffe14a" text-anchor="middle">3</text>
+<text x="1324" y="191" font-size="21" font-weight="800" fill="#232a3b" text-anchor="start">Share safely</text>
+<text x="1284" y="222" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="start">Only clean data leaves the device</text>
+<rect x="1282" y="250" width="256" height="150" rx="12" fill="#fff" stroke="#c9ced8" stroke-width="1.5"/>
+<rect x="1282" y="250" width="6" height="150" rx="3" fill="#1e8449"/>
+<text x="1304" y="286" font-size="19" font-weight="800" fill="#232a3b" text-anchor="start">Clean logs</text>
+<text x="1304" y="312" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="start">Open in Wireshark as usual</text>
+<rect x="1304" y="328" width="212" height="26" rx="6" fill="#eef7f1" stroke="none" stroke-width="1.5"/>
+<text x="1314" y="346" font-size="13" font-weight="600" fill="#1e8449" text-anchor="start" font-family="'JetBrains Mono', Consolas, 'Courier New', monospace">password=********</text>
+<rect x="1304" y="360" width="212" height="26" rx="6" fill="#eef7f1" stroke="none" stroke-width="1.5"/>
+<text x="1314" y="378" font-size="13" font-weight="600" fill="#1e8449" text-anchor="start" font-family="'JetBrains Mono', Consolas, 'Courier New', monospace">vin=ZQX**************</text>
+<rect x="1282" y="422" width="256" height="132" rx="12" fill="#fff" stroke="#c9ced8" stroke-width="1.5"/>
+<rect x="1282" y="422" width="6" height="132" rx="3" fill="#1e8449"/>
+<text x="1304" y="458" font-size="19" font-weight="800" fill="#232a3b" text-anchor="start">Live dashboard</text>
+<text x="1304" y="484" font-size="14" font-weight="normal" fill="#5b6475" text-anchor="start">Sent vs stored, side by side</text>
+<rect x="1304" y="508" width="98" height="26" rx="13" fill="#eef7f1" stroke="none" stroke-width="1.5"/>
+<text x="1353.0" y="525.68" font-size="13" font-weight="600" fill="#1e8449" text-anchor="middle">Leak check</text>
+<rect x="1410" y="508" width="120" height="26" rx="13" fill="#eef7f1" stroke="none" stroke-width="1.5"/>
+<text x="1470.0" y="525.68" font-size="13" font-weight="600" fill="#1e8449" text-anchor="middle">Policy switch</text>
+<rect x="1282" y="576" width="256" height="150" rx="12" fill="#eef7f1" stroke="#bfe0cb" stroke-width="1.5"/>
+<text x="1304" y="610" font-size="16" font-weight="800" fill="#1e8449" text-anchor="start">Safe to share with</text>
+<text x="1304" y="644" font-size="15" font-weight="normal" fill="#232a3b" text-anchor="start">Test engineers</text>
+<text x="1304" y="672" font-size="15" font-weight="normal" fill="#232a3b" text-anchor="start">Suppliers &amp; partners</text>
+<text x="1304" y="700" font-size="15" font-weight="normal" fill="#232a3b" text-anchor="start">Cloud storage &amp; archives</text>
+<polyline points="318,316 365,316 365,340.96 430,340.96" fill="none" stroke="#c0392b" stroke-width="3" stroke-linejoin="round" marker-end="url(#aRed)"/>
+<polyline points="318,472 375,472 375,379.04 430,379.04" fill="none" stroke="#c0392b" stroke-width="3" stroke-linejoin="round" marker-end="url(#aRed)"/>
+<text x="330" y="306" font-size="13" font-weight="800" fill="#c0392b" text-anchor="start">raw</text>
+<text x="330" y="462" font-size="13" font-weight="800" fill="#c0392b" text-anchor="start">raw</text>
+<polyline points="1170.0,360.0 1236,360.0 1236,316 1278,316" fill="none" stroke="#1e8449" stroke-width="3" stroke-linejoin="round" marker-end="url(#aGreen)"/>
+<polyline points="1190.0,617.0 1246,617.0 1246,488 1278,488" fill="none" stroke="#1e8449" stroke-width="3" stroke-linejoin="round" marker-end="url(#aGreen)"/>
+<line x1="1264" y1="806" x2="1298" y2="806" stroke="#c0392b" stroke-width="3"/>
+<text x="1308" y="811" font-size="13" font-weight="normal" fill="#5b6475" text-anchor="start">raw data</text>
+<line x1="1264" y1="830" x2="1298" y2="830" stroke="#1e8449" stroke-width="3"/>
+<text x="1308" y="835" font-size="13" font-weight="normal" fill="#5b6475" text-anchor="start">clean data</text>
+<line x1="1264" y1="854" x2="1298" y2="854" stroke="#3341d6" stroke-width="3"/>
+<text x="1308" y="859" font-size="13" font-weight="normal" fill="#5b6475" text-anchor="start">heartbeat / restart</text>
+<rect x="44" y="797" width="34" height="18" rx="4" fill="#fffbe8" stroke="#c0392b" stroke-width="1.5" stroke-dasharray="5 3"/>
+<text x="88" y="811" font-size="13" font-weight="normal" fill="#5b6475" text-anchor="start">raw-data boundary</text>
+<text x="44" y="840" font-size="13" font-weight="normal" fill="#5b6475" text-anchor="start">Ethernet path: verified live on a Pi 4</text>
+<text x="44" y="860" font-size="13" font-weight="normal" fill="#5b6475" text-anchor="start">CAN path: verified in laptop replay</text>
+<text x="44" y="880" font-size="13" font-weight="normal" fill="#5b6475" text-anchor="start">All demo data is synthetic</text>
 </svg>

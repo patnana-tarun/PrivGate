@@ -4,7 +4,9 @@
 
 PrivGate is a passive tap for a vehicle test-bench network. It captures frames, masks personal data in them, and stores only the masked frames. This page explains how the pieces fit, what follows from the design and what is only tested. QNX-only code builds with `qcc` (QNX SDP 8.0) and the Ethernet path has run live on a Raspberry Pi 4 (first run 13 Dec 2026, [results](../results/pi/2026-12-13_first_live_run/leak_check.txt)); most numbers in [VALIDATION.md](VALIDATION.md) still come from the Linux builds of the same code.
 
-![PrivGate architecture with the Ethernet and CAN bus paths, the five privgw threads, supervisor, resource manager and dashboard](images/architecture.svg)
+![PrivGate architecture: raw Ethernet and CAN traffic, the Privacy Gateway (capture, decode, mask, write), watchdog supervisor, control and stats files, dashboard server, clean logs and dashboard](images/architecture.svg)
+
+PNG for slides and Devpost: [images/architecture.png](images/architecture.png) (3200 × 1800). Names in the code: Privacy Gateway = `privgw`, Watchdog supervisor = `privgw-sup`, Control & stats files = `/dev/privgw`, Dashboard server = `privgw-web`.
 
 ## 1. Processes
 

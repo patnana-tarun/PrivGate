@@ -54,7 +54,7 @@ docs/
 | File | Shows | Used in |
 | --- | --- | --- |
 | `logo.svg` | The PrivGate mark: lines of text pass a yellow gate post, the personal value leaves as a black bar | [main README](../README.md) |
-| `architecture.svg` | Laptop simulators and the vehicle CAN bus, the Pi with Ethernet and the CAN HAT, the three processes and `/dev/privgw`, clean pcaps, Wireshark, dashboard | [main README](../README.md), [ARCHITECTURE.md](ARCHITECTURE.md) |
+| `architecture.svg`, `architecture.png` | Three steps: raw traffic (Ethernet, CAN), masking at the edge (Privacy Gateway, watchdog, control files, dashboard server on QNX 8.0), sharing clean logs and the dashboard. General labels, no file names; the PNG (3200 × 1800) is for Devpost and the video | [main README](../README.md), [ARCHITECTURE.md](ARCHITECTURE.md) |
 | `dashboard.jpg` | The dashboard against the real gateway on a laptop (1440 × 1100) | [main README](../README.md) |
 | `social-preview.png` | 1280 × 640 card for the GitHub social preview and the Devpost thumbnail | repository settings, Devpost |
 | `block.png` | Laptop and Pi, the 3 programs, shared memory, qconn | [BATCH_MODE.md](batch/BATCH_MODE.md) |

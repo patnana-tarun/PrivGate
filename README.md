@@ -6,7 +6,7 @@
 
 [![host-ci](https://github.com/patnana-tarun/PrivGate/actions/workflows/ci.yml/badge.svg)](https://github.com/patnana-tarun/PrivGate/actions/workflows/ci.yml)
 ![QNX 8.0](https://img.shields.io/badge/QNX-8.0-blue)
-![Raspberry Pi](https://img.shields.io/badge/Raspberry%20Pi-4%20%2F%205-c51a4a)
+![Raspberry Pi](https://img.shields.io/badge/Raspberry%20Pi-4-c51a4a)
 ![CAN bus](https://img.shields.io/badge/CAN%20bus-ISO--TP%20%C2%B7%20UDS%20%C2%B7%20J1939-e67e22)
 ![Language](https://img.shields.io/badge/language-C-555555)
 [![License MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
@@ -27,7 +27,7 @@ The same gateway also taps the **CAN bus** (`privgw --can`): on a Raspberry Pi 4
 | --- | --- |
 | Category | **Automotive & Mobility** |
 | Runs on | **QNX 8.0** (QNX SDP 8.0, QNX Everywhere non-commercial licence) |
-| Target | **Raspberry Pi 5** (Ethernet tap) and **Raspberry Pi 4** + 2-CH MCP2515 CAN HAT (CAN tap), QNX 8.0 Quick Start Target Image, `aarch64le`. QEMU x86_64: possible build variant, not tested |
+| Target | **Raspberry Pi 4** (Ethernet tap, and CAN tap with a 2-CH MCP2515 CAN HAT), QNX 8.0 Quick Start Target Image, `aarch64le`. QEMU x86_64: possible build variant, not tested |
 | Toolchain | `qcc -Vgcc_ntoaarch64le` from QNX SDP 8.0, GNU make (`make` in the repo root); host tests: gcc / clang on Linux |
 | QNX-specific code | [Where QNX is used](#where-qnx-is-used): `/dev/bpf` capture, resource manager, `name_attach` + pulses, `SCHED_RR` priorities, `mmap_device_memory`, `ClockCycles`, `MsgSendv` |
 | Tutorial | [docs/CODELAB.md](docs/CODELAB.md): build a QNX 8.0 resource manager and a pulse-based supervisor |
@@ -62,9 +62,9 @@ Vehicle test benches log CAN, MQTT, HTTP and UDP traffic for weeks, and the same
 
 ## Architecture
 
-![PrivGate architecture: the laptop simulators (Ethernet and CAN) and a vehicle CAN bus feed a Raspberry Pi with QNX 8.0; the CAN HAT is listen-only; privgw masks frames in 5 threads (MQTT, HTTP, JSON, ISO-TP, UDS, J1939), privgw-sup restarts it on missed heartbeats, privgw-web reads the /dev/privgw resource manager; only clean pcaps reach disk, Wireshark and the dashboard](docs/images/architecture.svg)
+![PrivGate architecture: raw Ethernet and CAN traffic from a vehicle test bench enters a Raspberry Pi running QNX 8.0. Inside the Privacy Gateway, the only place raw data exists, frames are captured, decoded, masked by privacy rules and an on-device AI model, and written as clean logs. A watchdog supervisor restarts the gateway on a crash or hang; a QNX resource manager exposes policy, stats and the clean feed to the dashboard. Only clean logs and the dashboard leave the device](docs/images/architecture.svg)
 
-Raw data exists only inside `privgw`: in the ring slots (zeroed after each frame is written), the bpf read buffer and the kernel. Details, fail-closed rules and design decisions: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+In the code: Privacy Gateway = `privgw`, Watchdog supervisor = `privgw-sup`, Control & stats files = `/dev/privgw` (resource manager inside `privgw`), Dashboard server = `privgw-web`. Raw data exists only inside `privgw`: in the ring slots (zeroed after each frame is written), the bpf read buffer and the kernel. Details, fail-closed rules and design decisions: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
 ## Where QNX is used
 
@@ -114,7 +114,7 @@ Open http://localhost:8088. On loopback the gateway also sees the dashboard's ow
 
 ### Raspberry Pi (QNX 8.0)
 
-Needs the QNX SDP 8.0 (free non-commercial licence), a Pi 4 or Pi 5 with the QNX Quick Start Target Image, and one Ethernet cable.
+Needs the QNX SDP 8.0 (free non-commercial licence), a Raspberry Pi 4 with the QNX Quick Start Target Image, and one Ethernet cable.
 
 ```sh
 source ~/qnx800/qnxsdp-env.sh     # puts qcc (QNX SDP 8.0) on the PATH
@@ -127,11 +127,11 @@ sh tools/pi/demo_up.sh            # bench_sink + privgw-sup -> privgw (live) + p
 What `demo_up.sh` runs, by hand:
 
 ```sh
-build/privgw-sup -- build/privgw -i cgem0 -o ./out -s 8M -k 10 --policy standard
+build/privgw-sup -- build/privgw -i genet0 -o ./out -s 8M -k 10 --policy standard
 build/privgw-web -p 8088 -b 10.0.0.1 --dev /dev/privgw --raw-url http://10.0.0.2:8090/raw
 ```
 
-Interface names: Pi 5 `cgem0` (Cadence GEM driver; check with `ifconfig -l`), Pi 4 `genet0`. The scripts detect it themselves. Every step, including flashing the card, addresses and the fake fleet on the laptop: [docs/hackathon/TEAM_TODO.md](docs/hackathon/TEAM_TODO.md).
+Interface name on the Pi 4: `genet0` (check with `ifconfig -l`). The scripts detect it themselves. Every step, including flashing the card, addresses and the fake fleet on the laptop: [docs/hackathon/TEAM_TODO.md](docs/hackathon/TEAM_TODO.md).
 
 ### CAN bus (Pi 4 + CAN HAT)
 
@@ -145,7 +145,7 @@ build/host/privgw --can vcan0 -o /tmp/pg_can_live &
 python3 tools/can_sim.py --iface vcan0 --cycles 100 --manifest run.jsonl
 ```
 
-On the Pi 4 (QNX 8.0) with a Waveshare 2-CH CAN HAT (two MCP2515, 16 MHz). privgw maps SPI0 itself, so no CAN driver runs; CAN0 stays **listen-only** and never transmits or ACKs. This backend is for the Pi 4 only (BCM2711 register addresses) and refuses to start on any other board; on the Pi 5, use a USB-CAN adapter (`--can slcan:/dev/serusb1`, untested).
+On the Pi 4 (QNX 8.0) with a Waveshare 2-CH CAN HAT (two MCP2515, 16 MHz). privgw maps SPI0 itself, so no CAN driver runs; CAN0 stays **listen-only** and never transmits or ACKs. This backend is for the Pi 4 only (BCM2711 register addresses) and refuses to start on any other board.
 
 ```sh
 MODE=check    sh tools/pi/can_up.sh   # both MCP2515 answer on SPI0?
@@ -255,7 +255,7 @@ The submitted state will be tagged `v1.0-hackathon`; later work continues on a s
 
 ## Keywords
 
-QNX 8.0, QNX Neutrino RTOS, Raspberry Pi 5, Raspberry Pi 4, CAN bus, CAN FD, ISO-TP, UDS, OBD-II, J1939, MCP2515, SocketCAN, slcan, automotive data privacy, connected vehicle telemetry, GDPR, vehicle test bench, network tap, packet capture, pcap anonymisation, PII redaction, secret detection, MQTT, HTTP, VIN masking, GPS coarsening, resource manager, real-time, edge computing.
+QNX 8.0, QNX Neutrino RTOS, Raspberry Pi 4, CAN bus, CAN FD, ISO-TP, UDS, OBD-II, J1939, MCP2515, SocketCAN, slcan, automotive data privacy, connected vehicle telemetry, GDPR, vehicle test bench, network tap, packet capture, pcap anonymisation, PII redaction, secret detection, MQTT, HTTP, VIN masking, GPS coarsening, resource manager, real-time, edge computing.
 
 Suggested GitHub topics (at most 20): `qnx`, `qnx-neutrino`, `raspberry-pi`, `automotive`, `privacy`, `pii-redaction`, `data-anonymization`, `gdpr`, `can-bus`, `socketcan`, `j1939`, `obd2`, `uds`, `mcp2515`, `pcap`, `packet-capture`, `mqtt`, `wireshark`, `real-time`, `embedded-c`.
 
