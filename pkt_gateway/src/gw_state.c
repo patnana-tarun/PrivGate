@@ -37,6 +37,7 @@ typedef struct {
     char     proto[12];
     char     src[24], dst[24];
     uint32_t len, masks, ai;
+    int      policy;                 /* pg_policy_id_t it was masked under */
     char     text[GW_RECENT_TEXT + 1];
 } recent_item_t;
 
@@ -200,7 +201,7 @@ static void format_endpoint(char *out, size_t size, const uint8_t ip[4], uint16_
     snprintf(out, size, "%u.%u.%u.%u:%u", ip[0], ip[1], ip[2], ip[3], port);
 }
 
-void gw_recent_add(const gw_slot_t *slot, const pg_result_t *res)
+void gw_recent_add(const gw_slot_t *slot, const pg_result_t *res, int policy)
 {
     const frame_layers_t *layers = &slot->layers;
     if (res->proto == PG_PROTO_BINARY || res->proto == PG_PROTO_TLS ||
@@ -215,6 +216,7 @@ void gw_recent_add(const gw_slot_t *slot, const pg_result_t *res)
     item.len   = layers->payload_len;
     item.masks = res->masked_fields;
     item.ai    = res->ai_catches;
+    item.policy = policy;
     uint32_t shown = layers->payload_len < GW_RECENT_TEXT ? layers->payload_len : GW_RECENT_TEXT;
     const uint8_t *payload = slot->data + layers->payload_offset;   /* masked */
     for (uint32_t index = 0; index < shown; index++) {
@@ -231,7 +233,7 @@ void gw_recent_add(const gw_slot_t *slot, const pg_result_t *res)
 
 /* CAN: one recent item per record that carried data, shown as
  * "ID#hex bytes |ascii|" (after masking, so it is clean). */
-void gw_can_recent_add(const gw_slot_t *slot, const pg_can_result_t *res)
+void gw_can_recent_add(const gw_slot_t *slot, const pg_can_result_t *res, int policy)
 {
     pg_can_hdr_t hdr;
     if (pg_can_parse(slot->data, slot->caplen, &hdr) != 0 || hdr.len == 0 || hdr.err) {
@@ -251,6 +253,7 @@ void gw_can_recent_add(const gw_slot_t *slot, const pg_can_result_t *res)
     item.len   = hdr.len;
     item.masks = res->masked_fields;
     item.ai    = 0;
+    item.policy = policy;
     size_t pos = 0;
     for (uint32_t index = 0; index < hdr.len && pos + 4 < sizeof(item.text); index++) {
         pos += (size_t)snprintf(item.text + pos, sizeof(item.text) - pos, "%02X ", data[index]);
@@ -469,8 +472,10 @@ size_t gw_recent_json(char *buf, size_t size)
         const recent_item_t *item = &recent[index % GW_RECENT_MAX];
         jb_printf(&jb, "%s{\"t\":%.3f,\"proto\":", index == first ? "" : ",", item->t);
         jb_cstring(&jb, item->proto);
-        jb_printf(&jb, ",\"src\":\"%s\",\"dst\":\"%s\",\"len\":%u,\"masks\":%u,\"ai\":%u,\"text\":",
+        jb_printf(&jb, ",\"src\":\"%s\",\"dst\":\"%s\",\"len\":%u,\"masks\":%u,\"ai\":%u,\"policy\":",
                   item->src, item->dst, item->len, item->masks, item->ai);
+        jb_cstring(&jb, pg_policy_name((pg_policy_id_t)item->policy));
+        jb_printf(&jb, ",\"text\":");
         jb_cstring(&jb, item->text);
         jb_printf(&jb, "}");
     }

@@ -511,7 +511,7 @@ static void l4_process_can(gw_slot_t *slot)
     if (result.wiped) {
         atomic_fetch_add_explicit(&g_gw.wiped, 1, memory_order_relaxed);
     }
-    gw_can_recent_add(slot, &result);
+    gw_can_recent_add(slot, &result, policy);
 }
 
 /* Layer 4 + rules + ML for one frame that passed L2 and L3. */
@@ -587,7 +587,7 @@ static void l4_process(gw_slot_t *slot, pg_rules_ctx_t *ctx)
                 l4_local.decode_extra++;            /* not counted by rules */
             }
         } else {
-            gw_recent_add(slot, &result);
+            gw_recent_add(slot, &result, policy);
         }
         if (csum && fold_sum(ones_sum(payload, length, 0)) != before) {
             recompute_l4_checksum(slot->data, layers);

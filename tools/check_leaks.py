@@ -211,6 +211,16 @@ def positional(canary: dict, sessions, stats: dict) -> Optional[dict]:
     return None
 
 
+def _outside_clock(sec: bytes, blob: bytes) -> bool:
+    """True if `sec` occurs in `blob` anywhere other than right after "<digit>:"."""
+    i = blob.find(sec)
+    while i >= 0:
+        if not (i >= 2 and blob[i - 1] == 0x3A and 0x30 <= blob[i - 2] <= 0x39):
+            return True
+        i = blob.find(sec, i + 1)
+    return False
+
+
 def numbered_report(udp_payloads: List[bytes], expected: int) -> dict:
     seq_re = re.compile(rb'"pg_seq":(\d+)')
     seen: Dict[int, int] = defaultdict(int)
@@ -294,6 +304,20 @@ def main() -> int:
         finder.feed(blob, f"file {path}")
     found = finder.found
     where = found
+    # A GPS prefix such as "11.602" is short enough to turn up inside a clock
+    # time ("...T19:00:11.602Z"). Hits of GPS canaries right after "<digit>:"
+    # are not charged; a GPS value is never written that way (JSON "lat":,
+    # form lat=, CSV ,). The positional check below is unaffected.
+    gps_secrets = {c["secret"].encode() for c in canaries
+                   if c["type"].startswith("gps") and c["secret"].encode() in found}
+    clock_only = 0
+    if gps_secrets:
+        scan = [bytes(s.data) for s in streams] + [p.payload for p in udp] + \
+            [view for _, view in can_views] + [b for _, b in raw_blobs]
+        for sec in gps_secrets:
+            if not any(_outside_clock(sec, blob) for blob in scan):
+                del found[sec]
+                clock_only += 1
 
     sessions: Dict[str, list] = defaultdict(list)
     for stream in streams:
@@ -376,7 +400,7 @@ def main() -> int:
         "can_frames": len(can_records),
         "canaries_total": len(canaries_all), "canaries_checked": len(canaries),
         "canaries_skipped_by_policy": len(canaries_all) - len(canaries),
-        "leaked": len(leaks), "positional": pos_stats,
+        "leaked": len(leaks), "positional": pos_stats, "gps_clock_only": clock_only,
         "by_type": {k: dict(v) for k, v in sorted(by_type.items())},
         "decoys_checked": len(decoy_rows), "decoys_changed": len(decoys_changed),
         "decoys": decoy_rows, "leaks": leaks, "notes": file_notes,
@@ -403,6 +427,9 @@ def main() -> int:
         print(f"  canaries: {len(canaries)} checked, {len(leaks)} LEAKED, "
               f"{report['canaries_skipped_by_policy']} not required under {args.policy}; "
               f"positional: {pos_stats['covered']} compared, {pos_stats['missing']} not stored")
+        if clock_only:
+            print(f"  note: {clock_only} GPS value(s) found only inside clock times "
+                  f"(HH:MM:SS.fff), not counted")
         print(f"  decoys:   {len(decoy_rows)} checked, {len(decoys_changed)} CHANGED")
         for row in decoys_changed[:args.max_details]:
             print(f"    CHANGED {row['type']:<12} {row['value']!r}: expected "

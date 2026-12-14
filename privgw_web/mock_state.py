@@ -270,7 +270,7 @@ class MockGateway:
                                                     if c["start"] + len(c["secret"]) <= 240]})
                 self.recent.append({"t": round(msg.t, 3), "proto": msg.proto, "src": msg.src,
                                     "dst": msg.dst, "len": len(raw) + 54, "masks": masks, "ai": ai,
-                                    "text": text[:240]})
+                                    "policy": self.policy, "text": text[:240]})
                 for text_part, kind in msg.parts:
                     if kind == "ai":
                         self.ai_catches.append({"t": round(msg.t, 3),

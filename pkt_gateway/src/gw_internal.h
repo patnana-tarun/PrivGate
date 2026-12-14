@@ -175,8 +175,9 @@ void gw_state_free(void);
  * than the one an operator chose. A fresh start uses --policy. */
 int  gw_policy_restore(void);       /* 1 restored, 0 not a restart / no file  */
 void gw_policy_save(void);          /* best effort, warns once on failure     */
-void gw_recent_add(const gw_slot_t *slot, const pg_result_t *res);
-void gw_can_recent_add(const gw_slot_t *slot, const pg_can_result_t *res);
+/* policy: the policy the frame was masked under (shown per item in recent) */
+void gw_recent_add(const gw_slot_t *slot, const pg_result_t *res, int policy);
+void gw_can_recent_add(const gw_slot_t *slot, const pg_can_result_t *res, int policy);
 static inline int gw_is_can(void) { return g_gw.linktype == PG_LINKTYPE_CAN; }
 void gw_ai_add(uint32_t ts_sec, uint32_t ts_usec, const uint8_t *key,
                uint32_t key_len, uint32_t value_len, double score, int masked);

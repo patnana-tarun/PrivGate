@@ -58,6 +58,7 @@
     rawHist: new Map(),   // itemKey -> raw item, last HISTORY
     cleanHist: new Map(), // itemKey -> clean item, last HISTORY
     policySince: 0,       // gateway time of the last policy change seen
+    itemPolicy: false,    // the gateway tags each recent item with its policy
     hiddenCount: 0,
     tapeFilled: false,
     aiNodes: new Map(),
@@ -364,10 +365,13 @@
   }
   function leakCheck(rows) {
     let checked = 0, leaked = 0, allowed = 0, messages = 0;
-    const level = POLICY_LEVEL[state.policy] ?? 1;
+    const current = POLICY_LEVEL[state.policy] ?? 1;
     for (const p of rows) {
       if (!p.raw || !p.clean) continue;
       messages++;
+      // Each stored copy is judged by the policy it was masked under (newer
+      // gateways put it in every recent item); otherwise by the current one.
+      const level = POLICY_LEVEL[str(p.clean.policy)] ?? current;
       const text = payloadOf(p.raw), stored = payloadOf(p.clean);
       if (Array.isArray(p.raw.canaries)) {
         for (const c of p.raw.canaries) {
@@ -849,7 +853,7 @@
       const on = b.dataset.policy === name;
       if (b.getAttribute('aria-pressed') !== String(on)) b.setAttribute('aria-pressed', String(on));
     }
-    if (state.policy && name && name !== state.policy) {
+    if (state.policy && name && name !== state.policy && !state.itemPolicy) {
       // Stored copies made under the old policy would be judged by the new one.
       const newest = Array.from(state.cleanHist.values()).reduce((m, c) => Math.max(m, num(c.t)), 0);
       state.policySince = Math.max(state.policySince, newest);
@@ -917,6 +921,7 @@
       }
       if (rc && rc.ok && rc.body && typeof rc.body === 'object') {
         state.cleanItems = Array.isArray(rc.body.items) ? rc.body.items.filter((x) => x && typeof x === 'object') : [];
+        if (state.cleanItems.some((c) => typeof c.policy === 'string')) state.itemPolicy = true;
         remember(state.cleanHist, state.cleanItems.filter((c) => num(c.t) > state.policySince));
         state.cleanOk = true;
         renderAi(Array.isArray(rc.body.ai_catches) ? rc.body.ai_catches.filter((x) => x && typeof x === 'object') : []);

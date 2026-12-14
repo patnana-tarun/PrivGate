@@ -143,12 +143,15 @@ wiped under `strict`; `malformed` includes L2 rejects; `listen_only` is 1
 
 ```json
 {"items":[{"t":1765090800.123,"proto":"MQTT","src":"10.0.0.2:51234","dst":"10.0.0.1:1883",
-           "len":143,"masks":3,"ai":1,
+           "len":143,"masks":3,"ai":1,"policy":"standard",
            "text":"…printable clean payload, max 240 chars, non-printables as '.'…"}],
  "ai_catches":[{"t":1765090800.123,"key":"diag_blob","len":40,"score":0.97,"masked":1}]}
 ```
 At most 20 items and 20 AI catches, newest last. Built from the payload
-**after** masking. An AI catch never carries the value.
+**after** masking. An AI catch never carries the value. `policy` is the
+policy the frame was masked under (the dashboard judges each stored copy by
+it, so a policy change does not show the copies made just before it as
+leaks).
 
 A CAN item: `proto` is `CAN`, `ISO-TP`, `J1939` or `ERROR` (`/FD` appended
 for CAN FD), `src` and `dst` are the id (`0x7E8`, `0x18FEF328`), `len` the

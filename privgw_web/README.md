@@ -9,9 +9,12 @@ the Pi next to the gateway and shows, live, what PrivGate is doing:
   `tools/check_leaks.py`: a letter or digit (other than `0`) that survives
   outside the part the policy may keep is a leak. It reads "0 of 836 personal
   values from the last 203 messages compared reached the stored copy", and
-  counts apart the values that only a stricter policy has to mask. Without
-  canaries in `/raw` it falls back to searching for the highlighted values
-  verbatim.
+  counts apart the values that only a stricter policy has to mask. Each
+  stored copy is judged by the policy it was masked under (`policy` in every
+  `recent` item), so switching to a stricter policy does not flag the copies
+  stored just before the switch; with an older gateway that does not send it,
+  the page clears its history on a policy change instead. Without canaries in
+  `/raw` it falls back to searching for the highlighted values verbatim.
 - **The tape.** One row per message: on the left as the bench sent it, on the
   right as PrivGate stored it. The left side is fetched *by the browser* from
   the simulator on the laptop (`GET /raw`), with every personal or secret value
