@@ -11,11 +11,12 @@ All notable changes. Dates are 2026. Format: [Keep a Changelog](https://keepacha
 - Pi 4 scripts `tools/pi/can_up.sh` / `can_down.sh` (check, self-test, desk bus, passive), `tools/can_linux_up.sh`.
 - Dashboard CAN card; `privgw-sup --name` so a CAN gateway runs beside the Ethernet one.
 - Architecture diagram with the CAN path; GitHub community files, issue templates, citation file.
+- Demo video on YouTube: https://youtu.be/fqCFrf1GM4M. The MP4 is no longer kept in the repository; its captions stay in `docs/hackathon/video/`.
 - Demo video v3 (2:59): title card and thumbnail show the team as "Patnana Tarun", each role on one line, and the Amrita Vishwa Vidyapeetham logo; new conclusion card (key results, team, university, link) with a fade to black.
 - Demo video v2 (2:55): title card with the team, English voice-over (Kokoro-82M), captions synced to the voice; Wireshark before/after figures in `docs/images/wireshark/`.
 
 ### Changed
-- Docs reorganised: `docs/hackathon/` (demo video and captions) and `docs/batch/` (original batch-mode guides).
+- Docs reorganised: `docs/hackathon/` (demo video captions) and `docs/batch/` (original batch-mode guides).
 - Social preview uses an invented VIN maker code.
 - README rewritten for the public release; Pi 4 results (AT-3, AT-6) added to `VALIDATION.md` and the Devpost text; team named in `README.md`, `CITATION.cff` and `LICENSE`.
 - Team member name written as "Patnana Tarun" in `README.md` and `LICENSE`; university (Amrita Vishwa Vidyapeetham) added to the README team section and as each author's affiliation in `CITATION.cff`.

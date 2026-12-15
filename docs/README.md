@@ -10,7 +10,7 @@ docs/
 ├── VALIDATION.md     acceptance tests AT-1 … AT-12 with real numbers
 ├── ML_MODEL.md       the on-device secret detector
 ├── CODELAB.md        build a QNX resource manager and supervisor yourself
-├── hackathon/video/  the demo video (MP4) and its captions (SRT)
+├── hackathon/video/  captions (SRT) of the demo video on YouTube
 ├── batch/            the original batch sanitizer (before 2 Nov 2026)
 └── images/           diagrams, screenshots, logo, social preview
 ```
@@ -29,7 +29,7 @@ docs/
 
 ## Demo video (`hackathon/video/`)
 
-[PrivGate_demo.mp4](hackathon/video/PrivGate_demo.mp4) is the demo, recorded live from the Raspberry Pi 4; [PrivGate_demo.srt](hackathon/video/PrivGate_demo.srt) holds its captions.
+The demo is on YouTube: [https://youtu.be/fqCFrf1GM4M](https://youtu.be/fqCFrf1GM4M) (2:59), recorded live from the Raspberry Pi 4. [PrivGate_demo.srt](hackathon/video/PrivGate_demo.srt) holds its captions.
 
 ## Original batch mode (`batch/`, before 2 Nov 2026)
 

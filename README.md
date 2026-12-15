@@ -14,9 +14,9 @@ PrivGate is a passive network tap for vehicle test benches, built for the **QNX 
 
 ## Demo video
 
-[![PrivGate demo video (2:59): title card with the project name, description, team and university](docs/images/video-thumbnail.jpg)](docs/hackathon/video/PrivGate_demo.mp4)
+[![PrivGate demo video (2:59): title card with the project name, description, team and university](docs/images/video-thumbnail.jpg)](https://youtu.be/fqCFrf1GM4M)
 
-**[Watch the demo (2:59, MP4)](docs/hackathon/video/PrivGate_demo.mp4)** · [captions (SRT)](docs/hackathon/video/PrivGate_demo.srt). It was recorded live from the Raspberry Pi 4 on 14 Dec 2026. Every number in the video has a caption saying whether it was measured on the Pi or on a laptop, and all data shown is synthetic.
+**[Watch the demo on YouTube (2:59)](https://youtu.be/fqCFrf1GM4M)** · [captions (SRT)](docs/hackathon/video/PrivGate_demo.srt). It was recorded live from the Raspberry Pi 4 on 14 Dec 2026. Every number in the video has a caption saying whether it was measured on the Pi or on a laptop, and all data shown is synthetic.
 
 ## The problem
 
@@ -156,7 +156,7 @@ Start to finish, including flashing the card, addresses, the leak check and trou
 | [`privgw_web/`](privgw_web/README.md) | Dashboard server and page |
 | [`tools/`](tools/README.md) | Simulators, leak checker, Pi and CAN scripts, model training, acceptance-test scripts |
 | [`tests/`](tests/README.md) | Unit, stream, rules, CAN, fuzz and end-to-end tests; synthetic datasets |
-| [`docs/`](docs/README.md) | Architecture, interfaces, validation, runbook, codelab; [demo video](docs/hackathon/video/) and [batch-mode](docs/batch/BATCH_MODE.md) guides |
+| [`docs/`](docs/README.md) | Architecture, interfaces, validation, runbook, codelab; captions of the [demo video](https://youtu.be/fqCFrf1GM4M); [batch-mode](docs/batch/BATCH_MODE.md) guides |
 | `results/` | Pi measurements, model metrics, red-team report |
 | [`examples/`](examples/README.md) | Example captures with sanitized results (batch mode) |
 | `pkt_server/`, `pkt_client/`, `pkt_monitor/`, `demo_web/`, `demo_store/` | Original batch sanitizer (before the hackathon) |

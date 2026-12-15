@@ -35,7 +35,10 @@ id_rsa*
 /ws/
 # Stray copy of the video subtitles (the real one is docs/hackathon/video/)
 /docs/hackathon/PrivGate_demo.srt
-# Video editing intermediates
+# Video files and editing intermediates (the demo is on YouTube)
+*.mp4
+*.mov
+*.mkv
 *.wav
 
 # Temporary logs, reports and archives (the examples' laptop_run.txt and
