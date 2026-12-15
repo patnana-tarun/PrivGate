@@ -14,9 +14,9 @@ PrivGate is a passive network tap for vehicle test benches, built for the **QNX 
 
 ## Demo video
 
-[![PrivGate demo video (2:55): title card with the project name, description and team](docs/images/video-thumbnail.jpg)](docs/hackathon/video/PrivGate_demo.mp4)
+[![PrivGate demo video (2:59): title card with the project name, description, team and university](docs/images/video-thumbnail.jpg)](docs/hackathon/video/PrivGate_demo.mp4)
 
-**[Watch the demo (2:55, MP4)](docs/hackathon/video/PrivGate_demo.mp4)** · [captions (SRT)](docs/hackathon/video/PrivGate_demo.srt). It was recorded live from the Raspberry Pi 4 on 14 Dec 2026. Every number in the video has a caption saying whether it was measured on the Pi or on a laptop, and all data shown is synthetic.
+**[Watch the demo (2:59, MP4)](docs/hackathon/video/PrivGate_demo.mp4)** · [captions (SRT)](docs/hackathon/video/PrivGate_demo.srt). It was recorded live from the Raspberry Pi 4 on 14 Dec 2026. Every number in the video has a caption saying whether it was measured on the Pi or on a laptop, and all data shown is synthetic.
 
 ## The problem
 
