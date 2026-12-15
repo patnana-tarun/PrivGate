@@ -24,7 +24,7 @@ Raw data is never written on the Pi. Only masked frames reach `/data/privgw/`.
 | Item | Value |
 | --- | --- |
 | Pi address / laptop address | `10.0.0.1` / `10.0.0.2` (direct cable, `/24`) |
-| Pi login | `qnxuser` / `qnxuser`; root with `su`, password `root` |
+| Pi login | `qnxuser` / `qnxuser`; root with `su`, password `root` (the published defaults of the QNX Quick Start image: change them if the Pi is ever on a shared network) |
 | Pi interface | Pi 4 `genet0` (the scripts detect it) |
 | Code on the laptop | `~/PrivGate` (QNX SDP in `~/qnx800`, Python venv in `~/PrivGate/.venv`) |
 | Code on the Pi | `~qnxuser/privgw` (copied by `tools/pi/deploy.sh`) |

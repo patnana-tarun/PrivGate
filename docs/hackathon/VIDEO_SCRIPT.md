@@ -2,7 +2,7 @@
 
 [Main README](../../README.md) | [Pi to-do list](TEAM_TODO.md) (Part 9 is the recording step) | [Devpost text](DEVPOST.md)
 
-**Rendered video:** [video/PrivGate_demo.mp4](video/PrivGate_demo.mp4) (2:47, 1080p30, recorded live from the Pi 4 on 14 Dec 2026; subtitles burned in, also as [video/PrivGate_demo.srt](video/PrivGate_demo.srt) for YouTube captions). Shot 3 still shows the Pi's terminal in place of phone B-roll.
+**Rendered video:** [video/PrivGate_demo.mp4](video/PrivGate_demo.mp4) (2:55, 1080p30, screen takes recorded live from the Pi 4 on 14 Dec 2026). Version 2 (15 Dec 2026) adds a 7 s title card with the team, an English voice-over generated with Kokoro-82M (Apache-2.0, voice `af_heart`, run locally), new captions synchronised to the voice (burned in, and as [video/PrivGate_demo.srt](video/PrivGate_demo.srt) for YouTube) and chapter labels. The captured screens are unchanged; shots are only re-timed (0.8× to 1.35×) to fit the narration. Every spoken number is from the fact sheet in section 4. The first render (2:47, captions only, no audio) is in the git history (commit `16f373c`). Shot 3 still shows the Pi's terminal in place of phone B-roll.
 
 **The story in one line:** test benches record everything, PrivGate on QNX masks the person live on the edge device, we try to break it on camera, and the data stays safe.
 
@@ -70,7 +70,7 @@ Phone landscape on a stand, lens wiped, good light. Film the Pi, the cable and t
 
 ### Step 5: Record the voice-over
 
-Quiet room, phone or headset microphone 15 cm away, one take per shot. Speak slower than feels natural. Your own voice, no music.
+Quiet room, phone or headset microphone 15 cm away, one take per shot. Speak slower than feels natural. No music. (The submitted render uses a synthetic voice instead, see the note at the top.)
 
 ### Step 6: Edit (any free editor: DaVinci Resolve, Clipchamp, Shotcut)
 

@@ -17,8 +17,26 @@ RemoteSystemsTempFiles/
 
 # Editors and OS
 .vscode/
+.idea/
 *.swp
 .DS_Store
+Thumbs.db
+desktop.ini
+
+# Secrets and local environment files (never commit)
+.env
+.env.*
+*.pem
+*.key
+id_rsa*
+
+# Raw Wireshark screenshots: they show real MAC addresses. The published,
+# MAC-blurred versions are in docs/images/wireshark/.
+/ws/
+# Stray copy of the video subtitles (the real one is docs/hackathon/video/)
+/docs/hackathon/PrivGate_demo.srt
+# Video editing intermediates
+*.wav
 
 # Temporary logs, reports and archives (the examples' laptop_run.txt and
 # output_*.pcap files are NOT ignored: they are part of the examples)

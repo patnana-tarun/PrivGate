@@ -12,7 +12,7 @@ Use GitHub's **private vulnerability reporting**: the repository's **Security** 
 
 Please include the input that triggers it (a small pcap or the frame bytes, with **fake** data only), the policy (`lenient`, `standard`, `strict`) and the version or commit. We aim to answer within 7 days.
 
-A masking gap that involves no real data and is already in the known limits ([README](README.md#limits-and-whats-next), [results/redteam.md](results/redteam.md)) can be a normal issue.
+A masking gap that involves no real data and is already in the known limits ([README](README.md#limitations), [results/redteam.md](results/redteam.md)) can be a normal issue.
 
 ## Scope and limits
 

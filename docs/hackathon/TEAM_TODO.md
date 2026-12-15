@@ -294,7 +294,7 @@ Script and shot list: [VIDEO_SCRIPT.md](VIDEO_SCRIPT.md). Rules: public on YouTu
 - [ ] `results/qnx/build.txt` and `results/qnx/pi_run.txt` committed (10.2b); README "Honest status" note updated
 - [ ] README "submission at a glance" table still true (QNX version, Pi model or QEMU, toolchain)
 - [ ] Devpost text: "What we built during the hackathon" (the base project existed before 2 Nov) and "Build and run" sections filled in
-- [ ] Team table in the README: replace the three `<name>` placeholders
+- [x] Team table in the README: replace the three `<name>` placeholders
 - [ ] Builds from the README on a clean machine (AT-10)
 - [ ] README names QNX 8.0, the Pi model (or QEMU) and the `qcc` toolchain
 - [ ] Devpost text explains the QNX connection (the "Where QNX is used" table)

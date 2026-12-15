@@ -9,7 +9,12 @@ abstract: >-
   seeds and keys) in MQTT, HTTP, JSON, ISO-TP, UDS, OBD-II and J1939 before
   anything is stored, writing clean pcap files that Wireshark opens.
 authors:
-  - name: "The PrivGate team"
+  - given-names: "L K M Prem Chand"
+    family-names: "Korukonda"
+  - given-names: "Tarun"
+    family-names: "Patnana"
+  - given-names: "Lalitha Saranya"
+    family-names: "Pathi"
 repository-code: "https://github.com/patnana-tarun/PrivGate"
 license: MIT
 keywords:
