@@ -24,7 +24,7 @@ random tokens.
 | `plot_results.py` | PNG plots from `results/latency/` and the supervisor restart log |
 | `../tests/test_e2e.sh` | Replays every canary dataset through `privgw` under every policy, then `check_leaks.py` (`make host-test-e2e`) |
 
-CAN quick reference (details: [docs/hackathon/TEAM_TODO.md](../docs/hackathon/TEAM_TODO.md) Part 7b):
+CAN quick reference (Pi 4 with the CAN HAT: [runbook section 8](../docs/RUNBOOK.md#8-can-bus-on-the-pi-4)):
 
 ```sh
 sudo sh tools/can_linux_up.sh vcan

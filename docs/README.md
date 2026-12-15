@@ -4,13 +4,13 @@
 
 ```text
 docs/
-├── RUNBOOK.md        run the Pi demo from scratch: start, data, stop, troubleshooting
+├── RUNBOOK.md        first-time setup, run the Pi demo, CAN on the Pi 4, laptop-only demo
 ├── ARCHITECTURE.md   how it works: processes, threads, ring, fail closed, CAN bus
 ├── INTERFACES.md     the contract: CLI flags, /dev/privgw files, JSON formats
 ├── VALIDATION.md     acceptance tests AT-1 … AT-12 with real numbers
 ├── ML_MODEL.md       the on-device secret detector
 ├── CODELAB.md        build a QNX resource manager and supervisor yourself
-├── hackathon/        team to-do list, video script, Devpost text
+├── hackathon/video/  the demo video (MP4) and its captions (SRT)
 ├── batch/            the original batch sanitizer (before 2 Nov 2026)
 └── images/           diagrams, screenshots, logo, social preview
 ```
@@ -19,7 +19,7 @@ docs/
 
 | Page | Read it when |
 | --- | --- |
-| [RUNBOOK.md](RUNBOOK.md) | You are at the bench with the Pi switched off and want it running: clock, start, dashboard, where the clean pcaps are, leak check, stop, troubleshooting |
+| [RUNBOOK.md](RUNBOOK.md) | You want it running: first-time setup of the laptop and the Pi, then clock, start, dashboard, where the clean pcaps are, leak check, stop, troubleshooting, CAN on the Pi 4 and a laptop-only demo |
 | [ARCHITECTURE.md](ARCHITECTURE.md) | You want processes, threads, the ring and slot wiping, fail-closed rules, policies, the trust boundary, the heartbeat timing and the CAN bus path (section 9) |
 | [INTERFACES.md](INTERFACES.md) | You need the exact flags (`-i`, `--can`, `-r`), files, ports and JSON formats (the contract between the programs) |
 | [VALIDATION.md](VALIDATION.md) | You want AT-1 to AT-12 with status and real numbers, the failures we found and fixed, and the test environment |
@@ -27,13 +27,9 @@ docs/
 | [CODELAB.md](CODELAB.md) | You are new to QNX and want to build a resource manager and a supervisor in about 45 minutes |
 | [THIRD_PARTY.md](../THIRD_PARTY.md) | You want the licences of everything we use |
 
-## Hackathon (`hackathon/`)
+## Demo video (`hackathon/video/`)
 
-| Page | Read it when |
-| --- | --- |
-| [TEAM_TODO.md](hackathon/TEAM_TODO.md) | You are doing the Pi bring-up, the CAN HAT on the Pi 4 (Part 7b), the acceptance tests, the video and the submission |
-| [VIDEO_SCRIPT.md](hackathon/VIDEO_SCRIPT.md) | You are recording the video |
-| [DEVPOST.md](hackathon/DEVPOST.md) | You are filling in the Devpost form |
+[PrivGate_demo.mp4](hackathon/video/PrivGate_demo.mp4) is the demo, recorded live from the Raspberry Pi 4; [PrivGate_demo.srt](hackathon/video/PrivGate_demo.srt) holds its captions.
 
 ## Original batch mode (`batch/`, before 2 Nov 2026)
 

@@ -16,7 +16,7 @@ PrivGate is a passive network tap for vehicle test benches, built for the **QNX 
 
 [![PrivGate demo video (2:55): title card with the project name, description and team](docs/images/video-thumbnail.jpg)](docs/hackathon/video/PrivGate_demo.mp4)
 
-**[Watch the demo (2:55, MP4)](docs/hackathon/video/PrivGate_demo.mp4)** · [captions (SRT)](docs/hackathon/video/PrivGate_demo.srt) · [script and fact sheet](docs/hackathon/VIDEO_SCRIPT.md). It was recorded live from the Raspberry Pi 4 on 14 Dec 2026. Every number in the video has a caption saying whether it was measured on the Pi or on a laptop, and all data shown is synthetic.
+**[Watch the demo (2:55, MP4)](docs/hackathon/video/PrivGate_demo.mp4)** · [captions (SRT)](docs/hackathon/video/PrivGate_demo.srt). It was recorded live from the Raspberry Pi 4 on 14 Dec 2026. Every number in the video has a caption saying whether it was measured on the Pi or on a laptop, and all data shown is synthetic.
 
 ## The problem
 
@@ -144,7 +144,7 @@ sh tools/pi/pi_check.sh           # preflight: /dev/bpf, interface, link, disk
 sh tools/pi/demo_up.sh            # supervisor + gateway (live on genet0) + dashboard on :8088
 ```
 
-Start to finish, including flashing the card, addresses, the leak check and troubleshooting: [docs/RUNBOOK.md](docs/RUNBOOK.md). CAN bus on the laptop (`vcan0`) and on the Pi 4 with a 2-CH MCP2515 CAN HAT: [tools/README.md](tools/README.md) and [Part 7b of the team guide](docs/hackathon/TEAM_TODO.md#part-7b-can-bus-on-the-pi-4-optional-half-a-day).
+Start to finish, including flashing the card, addresses, the leak check and troubleshooting: [docs/RUNBOOK.md](docs/RUNBOOK.md). CAN bus on the laptop (`vcan0`) and on the Pi 4 with a 2-CH MCP2515 CAN HAT: [tools/README.md](tools/README.md) and [runbook section 8](docs/RUNBOOK.md#8-can-bus-on-the-pi-4).
 
 ## Repository layout
 
@@ -156,7 +156,7 @@ Start to finish, including flashing the card, addresses, the leak check and trou
 | [`privgw_web/`](privgw_web/README.md) | Dashboard server and page |
 | [`tools/`](tools/README.md) | Simulators, leak checker, Pi and CAN scripts, model training, acceptance-test scripts |
 | [`tests/`](tests/README.md) | Unit, stream, rules, CAN, fuzz and end-to-end tests; synthetic datasets |
-| [`docs/`](docs/README.md) | Architecture, interfaces, validation, runbook, codelab; [hackathon](docs/hackathon/) and [batch-mode](docs/batch/BATCH_MODE.md) guides |
+| [`docs/`](docs/README.md) | Architecture, interfaces, validation, runbook, codelab; [demo video](docs/hackathon/video/) and [batch-mode](docs/batch/BATCH_MODE.md) guides |
 | `results/` | Pi measurements, model metrics, red-team report |
 | [`examples/`](examples/README.md) | Example captures with sanitized results (batch mode) |
 | `pkt_server/`, `pkt_client/`, `pkt_monitor/`, `demo_web/`, `demo_store/` | Original batch sanitizer (before the hackathon) |

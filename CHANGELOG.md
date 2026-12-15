@@ -18,6 +18,9 @@ All notable changes. Dates are 2026. Format: [Keep a Changelog](https://keepacha
 - Social preview uses an invented VIN maker code.
 - README rewritten for the public release; Pi 4 results (AT-3, AT-6) added to `VALIDATION.md` and the Devpost text; team named in `README.md`, `CITATION.cff` and `LICENSE`.
 
+### Removed
+- Internal team files `docs/hackathon/TEAM_TODO.md`, `VIDEO_SCRIPT.md` and `DEVPOST.md`. Their reusable parts moved to `docs/RUNBOOK.md` (first-time setup, CAN on the Pi 4, laptop-only demo) and `docs/VALIDATION.md` (how to run each acceptance test on the Pi).
+
 ### Fixed
 - Broken anchors in several READMEs; `deploy.sh` now copies the dashboard fonts folder.
 
