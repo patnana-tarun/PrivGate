@@ -41,7 +41,14 @@ PrivGate grew out of a team member's batch sanitizer, QNX Packet Sanitizer (QNX 
 
 ## Results
 
-All measured on an x86 laptop in replay mode. **Raspberry Pi numbers are pending.**
+On the Raspberry Pi 4 with QNX 8.0 (live capture on `genet0`):
+
+- First live run, standard policy (13 Dec 2026): 4,731 frames, 0 drops; 0 of 6,319 planted fake secrets leaked, 0 of 94 decoys changed.
+- Strict policy (14 Dec 2026): our own attacks on the Pi found 5 leaks (gzip body, UTF-16 JSON, integer GPS, VIN in a DNS name, a token under an unknown key); all 5 fixed, then 0 of 16,318 planted secrets reached the disk and 0 of 95 harmless look-alike values changed.
+- Recovery on QNX (14 Dec 2026): 5 of 5 `kill -9` recovered in 371–592 ms, 5 of 5 hangs in 417–422 ms.
+- Still pending on the Pi: latency under CPU load, the full 10 + 10 fault test, the 2-hour soak and the CAN HAT run.
+
+On an x86 laptop (replay mode):
 
 - End-to-end canary leak check: 0 of 32,993 injected fake-secret checks leaked and 0 of 68 decoy checks changed, across 4 canary datasets × 3 policies (laptop replay, `make host-test-e2e`). Our own test first found 336 leaks at the standard policy; every one became a regression test and was fixed.
 - Stream tests: 63 of 63 pass, also clean under TSan and ASan/UBSan.
@@ -53,7 +60,7 @@ All measured on an x86 laptop in replay mode. **Raspberry Pi numbers are pending
 
 ## Challenges
 
-Secrets split across TCP segments, and values our tests did not expect. Our canary tests found real leaks (an HTML input value, a VIN whose maker code contains Q, hex secrets) and false positives (UUIDs masked, a device name `bench-07` scoring 0.689, now 0.378). We fixed each and added a test; we publish the list in `docs/VALIDATION.md`. The QNX-only code could not be compiled on our laptops (no SDP), so it is first built on the Pi; we say so openly. On CAN, a VIN is spread over three frames and the pipeline handles one frame at a time, so the mask plan is decided in the first frame and applied to the following ones as they pass; a frame whose message start was lost is wiped. A listening CAN node never acknowledges frames, so on a two-node desk bus nothing would arrive: the HAT's second controller acknowledges instead, and the capture chip stays silent.
+Secrets split across TCP segments, and values our tests did not expect. Our canary tests found real leaks (an HTML input value, a VIN whose maker code contains Q, hex secrets) and false positives (UUIDs masked, a device name `bench-07` scoring 0.689, now 0.378). We fixed each and added a test; we publish the list in `docs/VALIDATION.md`. The QNX-only code could not be compiled until we had the SDP; since 13 Dec it builds with `qcc` without warnings, and the first live run on the Pi found two capture bugs no laptop test could reach (io-sock delivers nothing to a `/dev/bpf` reader without a filter; the record header is 26 bytes), both fixed. On CAN, a VIN is spread over three frames and the pipeline handles one frame at a time, so the mask plan is decided in the first frame and applied to the following ones as they pass; a frame whose message start was lost is wiped. A listening CAN node never acknowledges frames, so on a two-node desk bus nothing would arrive: the HAT's second controller acknowledges instead, and the capture chip stays silent.
 
 ## What we learned
 

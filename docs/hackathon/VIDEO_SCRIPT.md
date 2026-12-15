@@ -8,7 +8,7 @@
 
 **Hard rules:** public on YouTube, **under 3:00** (target 2:50), the **real Pi is on camera**, live dashboard inside the **first 20 seconds**, a caption on every number saying where it was measured (Pi or laptop), only synthetic data, no music or logos we have no rights to.
 
-## 1. What each shot wins with the judges
+## 1. Which shot shows each judging criterion
 
 | Judging criterion | Shot that proves it |
 | --- | --- |

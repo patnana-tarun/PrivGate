@@ -11,10 +11,12 @@ All notable changes. Dates are 2026. Format: [Keep a Changelog](https://keepacha
 - Pi 4 scripts `tools/pi/can_up.sh` / `can_down.sh` (check, self-test, desk bus, passive), `tools/can_linux_up.sh`.
 - Dashboard CAN card; `privgw-sup --name` so a CAN gateway runs beside the Ethernet one.
 - Architecture diagram with the CAN path; GitHub community files, issue templates, citation file.
+- Demo video v2 (2:55): title card with the team, English voice-over (Kokoro-82M), captions synced to the voice; Wireshark before/after figures in `docs/images/wireshark/`.
 
 ### Changed
 - Docs reorganised: `docs/hackathon/` (to-do list, video, Devpost) and `docs/batch/` (original batch-mode guides).
 - Social preview uses an invented VIN maker code.
+- README rewritten for the public release; Pi 4 results (AT-3, AT-6) added to `VALIDATION.md` and the Devpost text; team named in `README.md`, `CITATION.cff` and `LICENSE`.
 
 ### Fixed
 - Broken anchors in several READMEs; `deploy.sh` now copies the dashboard fonts folder.

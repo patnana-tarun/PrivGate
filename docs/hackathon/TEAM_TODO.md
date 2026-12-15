@@ -36,7 +36,7 @@ Work top to bottom and tick each box. Every step says **where** you type it:
 
 - [ ] **1.1 Devpost team.** Every member logs in at [qnx.devpost.com](https://qnx.devpost.com/), clicks **Join hackathon**, and the project owner invites the other two under **Manage team**. All 3 must appear before you submit.
 - [ ] **1.2 Written OK for the base code.** The starting code (QNX Packet Sanitizer) belongs to one member. Ask them to post one line in your team chat, e.g. *"I, <name>, agree that PrivGate may use and extend my QNX-Packet-Sanitizer repository for the QNX hackathon."* Screenshot it and keep it.
-- [ ] **1.3 Licence.** The repo has an MIT `LICENSE`. The base-code owner must agree with MIT (or pick Apache-2.0 and replace the file). Write the decision in the team chat.
+- [x] **1.3 Licence.** *(Decided 15 Dec 2026: MIT, copyright held by the three team members, see `LICENSE`.)* The repo has an MIT `LICENSE`. The base-code owner must agree with MIT (or pick Apache-2.0 and replace the file). Write the decision in the team chat.
 - [ ] **1.4 QNX accounts.** Each member who builds for QNX needs their own free myQNX account and **non-commercial** SDP 8.0 licence: follow [02: Laptop setup, step 3](../batch/02_laptop_setup.md). The licence can take up to 1 hour to appear, so start it now.
 - [ ] **1.5 GitHub.** Decide whose GitHub account holds the public repo (normally the base-code owner). Everyone else gets **Write** access (Repository → Settings → Collaborators).
 
