@@ -276,7 +276,7 @@ Script and shot list: [VIDEO_SCRIPT.md](VIDEO_SCRIPT.md). Rules: public on YouTu
 ## Part 10: GitHub and Devpost 
 
 - [x] **10.1 Repo exists**: https://github.com/patnana-tarun/PrivGate (public, `main`, created 8 Dec 2026). Before each push: `git status` shows no `build/`, `.venv/`, `data_ext/`, `pi_out/` or big pcaps.
-- [x] **10.2 GitHub settings** (done from the command line on 9 Dec): description, 20 topics, licence (MIT) detected in the **About** box, Actions green.
+- [ ] **10.2 GitHub settings** (repo owner only, needs Admin): description and topics in the **About** box. Licence (MIT) detected and Actions green.
   - [ ] **Social preview (web only):** Settings → General → Social preview → upload `docs/images/social-preview.png`. GitHub has no API for this.
 - [ ] **10.2b QNX build evidence (required by the rules: the repo must show it genuinely builds for QNX 8.0).** On the laptop with the SDP, after a clean `make`:
   ```sh
