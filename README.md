@@ -179,8 +179,10 @@ PrivGate grew out of a team member's earlier batch sanitizer, "QNX Packet Saniti
 | Member | Role |
 | --- | --- |
 | **L K M Prem Chand Korukonda** | C core: pipeline, rules engine, model export |
-| **Tarun Patnana** | QNX services: capture, resource manager, supervisor, Pi bring-up |
+| **Patnana Tarun** | QNX services: capture, resource manager, supervisor, Pi bring-up |
 | **Lalitha Saranya Pathi** | Tools, dashboard, validation, video |
+
+The team is from **Amrita Vishwa Vidyapeetham**.
 
 ## Acknowledgements
 

@@ -19,6 +19,10 @@
 # ---------------------------------------------------------------------------
 BUILD=${1:-build/host}
 GW=$BUILD/privgw
+# Files this test writes by hand stand in for ones the gateway wrote (mode
+# 0644 at most), so do not inherit a group-writable umask such as 0002: the
+# gateway rightly refuses a saved policy that others could write.
+umask 022
 [ -x "$GW" ] || { echo "FAIL: build $GW first (make host)"; exit 1; }
 PY=${PYTHON:-python3}
 WORK=$(mktemp -d "${TMPDIR:-/tmp}/test_ign.XXXXXX") || exit 1

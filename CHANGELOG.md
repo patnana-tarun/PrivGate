@@ -15,15 +15,17 @@ All notable changes. Dates are 2026. Format: [Keep a Changelog](https://keepacha
 - Demo video v2 (2:55): title card with the team, English voice-over (Kokoro-82M), captions synced to the voice; Wireshark before/after figures in `docs/images/wireshark/`.
 
 ### Changed
-- Docs reorganised: `docs/hackathon/` (to-do list, video, Devpost) and `docs/batch/` (original batch-mode guides).
+- Docs reorganised: `docs/hackathon/` (demo video and captions) and `docs/batch/` (original batch-mode guides).
 - Social preview uses an invented VIN maker code.
 - README rewritten for the public release; Pi 4 results (AT-3, AT-6) added to `VALIDATION.md` and the Devpost text; team named in `README.md`, `CITATION.cff` and `LICENSE`.
+- Team member name written as "Patnana Tarun" in `README.md` and `LICENSE`; university (Amrita Vishwa Vidyapeetham) added to the README team section and as each author's affiliation in `CITATION.cff`.
 
 ### Removed
 - Internal team files `docs/hackathon/TEAM_TODO.md`, `VIDEO_SCRIPT.md` and `DEVPOST.md`. Their reusable parts moved to `docs/RUNBOOK.md` (first-time setup, CAN on the Pi 4, laptop-only demo) and `docs/VALIDATION.md` (how to run each acceptance test on the Pi).
 
 ### Fixed
 - Broken anchors in several READMEs; `deploy.sh` now copies the dashboard fonts folder.
+- `tests/test_ignore_restore.sh` failed on machines whose umask is 0002 (its hand-written policy file was group-writable, which the gateway rightly refuses); the test now sets umask 022. The gateway itself was not affected.
 
 ## [1.0-hackathon] – planned for 15 Dec
 

@@ -11,10 +11,13 @@ abstract: >-
 authors:
   - given-names: "L K M Prem Chand"
     family-names: "Korukonda"
+    affiliation: "Amrita Vishwa Vidyapeetham"
   - given-names: "Tarun"
     family-names: "Patnana"
+    affiliation: "Amrita Vishwa Vidyapeetham"
   - given-names: "Lalitha Saranya"
     family-names: "Pathi"
+    affiliation: "Amrita Vishwa Vidyapeetham"
 repository-code: "https://github.com/patnana-tarun/PrivGate"
 license: MIT
 keywords:
